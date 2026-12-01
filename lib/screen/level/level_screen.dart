@@ -6,10 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
-import '../../services/ads/ad_config.dart';
-import '../../services/ads/native_ad_service.dart';
-import '../../services/remote_config_service.dart';
-import 'level_design.dart';
 import '../game/game_screen.dart';
 import '../../storage/game_storage.dart';
 
@@ -103,106 +99,44 @@ class _LevelScreenState extends State<LevelScreen>
     }
   }
 
-  // ───────────────────────── Segments ─────────────────────────
-
-  // 120 levels = 12 segments.
-  // Keep these boundaries stable so saved level progress
-  // continues to match the same segments.
-
-  static const int _levelsPerSegment = 10;
-
-  static const List<_LevelSegment> _segments = [
-    _LevelSegment(
-      number: 1,
-      title: 'First Steps',
-      subtitle: 'Discover the path',
-      icon: Icons.explore_rounded,
-      color: Color(0xFF32D6A0),
-    ),
-    _LevelSegment(
-      number: 2,
-      title: 'Quick Escape',
-      subtitle: 'Find your rhythm',
-      icon: Icons.bolt_rounded,
-      color: Color(0xFF48B8FF),
-    ),
-    _LevelSegment(
-      number: 3,
-      title: 'Mind Bender',
-      subtitle: 'Think beyond the obvious',
-      icon: Icons.psychology_rounded,
-      color: Color(0xFF6D67F8),
-    ),
-    _LevelSegment(
-      number: 4,
-      title: 'Twisted Paths',
-      subtitle: 'Every move matters',
-      icon: Icons.route_rounded,
-      color: Color(0xFFFFB547),
-    ),
-    _LevelSegment(
-      number: 5,
-      title: 'Deadly Crossroads',
-      subtitle: 'Choose your escape wisely',
-      icon: Icons.local_fire_department_rounded,
-      color: Color(0xFFFF795B),
-    ),
-    _LevelSegment(
-      number: 6,
-      title: 'Shadow Labyrinth',
-      subtitle: 'Outsmart the maze',
-      icon: Icons.nightlight_round,
-      color: Color(0xFFB17AFF),
-    ),
-    _LevelSegment(
-      number: 7,
-      title: 'Precision Trials',
-      subtitle: 'Prove your mastery',
-      icon: Icons.gps_fixed_rounded,
-      color: Color(0xFFFFC857),
-    ),
-    _LevelSegment(
-      number: 8,
-      title: 'The Final Escape',
-      subtitle: 'Conquer every challenge',
-      icon: Icons.emoji_events_rounded,
-      color: Color(0xFFFF6FAE),
-    ),
-    _LevelSegment(
-      number: 9,
-      title: 'Wild Kingdom',
-      subtitle: 'Face the animal challenges',
-      icon: Icons.pets_rounded,
-      color: Color(0xFF4DB6AC),
-    ),
-    _LevelSegment(
-      number: 10,
-      title: 'Nature’s Fury',
-      subtitle: 'Survive the natural obstacles',
-      icon: Icons.volcano_rounded,
-      color: Color(0xFFFF7043),
-    ),
-    _LevelSegment(
-      number: 11,
-      title: 'Mastermind Trials',
-      subtitle: 'Solve the ultimate puzzles',
-      icon: Icons.extension_rounded,
-      color: Color(0xFF9575CD),
-    ),
-    _LevelSegment(
-      number: 12,
-      title: 'Legendary Escape',
-      subtitle: 'Complete the final challenge',
-      icon: Icons.military_tech_rounded,
-      color: Color(0xFFFFCA55),
-    ),
-  ];
-
   late String _mode;
 
   late final AnimationController _intro;
   late final AnimationController _ambient;
   late final Animation<double> _headerFade;
+
+  // ───────────────────────── Progression-gated level grid ─────────────────
+
+  // Initially display 500 levels.
+  static const int _initialLevelCount = 500;
+
+// First additional batch unlocks after 10 completed levels.
+  static const int _firstUnlockMilestone = 10;
+
+// First unlock adds 15 levels.
+  static const int _firstUnlockBatchSize = 15;
+
+// After the first unlock, every 10 completed levels adds 10 more.
+  static const int _unlockInterval = 10;
+  static const int _unlockBatchSize = 10;
+
+  static const int _maximumLevelCount = 1000000000;
+
+  static int _visibleLimitFor(int completedLevels) {
+    if (completedLevels < _firstUnlockMilestone) {
+      return _initialLevelCount;
+    }
+
+    final additionalMilestones =
+        (completedLevels - _firstUnlockMilestone) ~/ _unlockInterval;
+
+    final visibleCount = _initialLevelCount +
+        _firstUnlockBatchSize +
+        (additionalMilestones * _unlockBatchSize);
+
+    return visibleCount.clamp(0, _maximumLevelCount);
+  }
+  late final ScrollController _scrollController;
 
   // ───────────────────────── Lifecycle ─────────────────────────
 
@@ -211,6 +145,8 @@ class _LevelScreenState extends State<LevelScreen>
     super.initState();
 
     _mode = _readMode();
+
+    _scrollController = ScrollController();
 
     _intro = AnimationController(
       vsync: this,
@@ -231,6 +167,8 @@ class _LevelScreenState extends State<LevelScreen>
 
   @override
   void dispose() {
+    _scrollController.dispose();
+
     _intro.dispose();
     _ambient.dispose();
     super.dispose();
@@ -255,86 +193,27 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   int get _unlockedLevel {
-    return GameStorage.unlockedLevel(
-      _mode,
-    ).clamp(1, LevelDesigns.totalLevels).toInt();
+    return GameStorage.unlockedLevel(_mode).clamp(1, 1000000000).toInt();
   }
 
   int get _totalStars {
+    final stars = GameStorage.loadLevelStars(_mode);
     var total = 0;
 
-    for (var level = 1; level <= LevelDesigns.totalLevels; level++) {
-      total += GameStorage.starsForLevel(_mode, level);
+    for (final entry in stars.entries) {
+      final level = int.tryParse(entry.key);
+      if (level != null && level < _unlockedLevel) {
+        total += entry.value;
+      }
     }
 
     return total;
   }
 
-  // ───────────────────────── Segment helpers ─────────────────────────
-
-  int _segmentStart(int segmentNumber) {
-    return ((segmentNumber - 1) * _levelsPerSegment) + 1;
-  }
-
-  int _segmentEnd(int segmentNumber) {
-    return (segmentNumber * _levelsPerSegment).clamp(
-      1,
-      LevelDesigns.totalLevels,
-    );
-  }
-
-  int _segmentLevelCount(int segmentNumber) {
-    final start = _segmentStart(segmentNumber);
-    final end = _segmentEnd(segmentNumber);
-
-    if (start > LevelDesigns.totalLevels) {
-      return 0;
-    }
-
-    return end - start + 1;
-  }
-
-  bool _isSegmentUnlocked(int segmentNumber, int unlocked) {
-    return _segmentStart(segmentNumber) <= unlocked;
-  }
-
-  bool _isSegmentCompleted(int segmentNumber, int unlocked) {
-    return unlocked > _segmentEnd(segmentNumber);
-  }
-
-  int _completedLevelsInSegment(int segmentNumber, int unlocked) {
-    final start = _segmentStart(segmentNumber);
-    final end = _segmentEnd(segmentNumber);
-
-    if (start > LevelDesigns.totalLevels) {
-      return 0;
-    }
-
-    return (unlocked - start).clamp(0, end - start + 1);
-  }
-
-  int _starsInSegment(int segmentNumber) {
-    final start = _segmentStart(segmentNumber);
-    final end = _segmentEnd(segmentNumber);
-
-    if (start > LevelDesigns.totalLevels) {
-      return 0;
-    }
-
-    var stars = 0;
-
-    for (var level = start; level <= end; level++) {
-      stars += GameStorage.starsForLevel(_mode, level);
-    }
-
-    return stars;
-  }
-
   // ───────────────────────── Open level ─────────────────────────
 
   Future<void> _openLevel(int level) async {
-    if (level > LevelDesigns.totalLevels ||
-        !GameStorage.isLevelUnlocked(_mode, level)) {
+    if (!GameStorage.isLevelUnlocked(_mode, level)) {
       HapticFeedback.heavyImpact();
 
       Get.snackbar(
@@ -360,11 +239,16 @@ class _LevelScreenState extends State<LevelScreen>
       duration: const Duration(milliseconds: 350),
     );
 
+    // Progress may have changed while playing. Rebuilding recomputes the
+    // visible level limit, so a newly unlocked batch appears at the end of
+    // the list without moving the scroll position.
     if (mounted) {
       setState(() {});
     }
   }
+
   double _fs(double size) => AppFontSize.s(context, size);
+
   // ───────────────────────── Build ─────────────────────────
 
   @override
@@ -380,13 +264,14 @@ class _LevelScreenState extends State<LevelScreen>
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(0,15,0,0),
+              padding: const EdgeInsets.fromLTRB(0, 15, 0, 0),
               child: Column(
                 children: [
                   FadeTransition(opacity: _headerFade, child: _topBar()),
                   const SizedBox(height: 12),
                   Expanded(
                     child: CustomScrollView(
+                      controller: _scrollController,
                       key: PageStorageKey<String>('levels-scroll-$_mode'),
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
@@ -399,7 +284,8 @@ class _LevelScreenState extends State<LevelScreen>
                           ),
                         ),
                         const SliverToBoxAdapter(child: SizedBox(height: 18)),
-                        _segmentList(unlocked),
+                        _levelList(unlocked),
+                        _unlockFooter(unlocked),
                       ],
                     ),
                   ),
@@ -535,7 +421,6 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-
   Widget _backButton() {
     return GestureDetector(
       onTap: () {
@@ -547,9 +432,7 @@ class _LevelScreenState extends State<LevelScreen>
         height: 42,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: _surface.withValues(
-            alpha: _isDark ? 0.82 : 0.96,
-          ),
+          color: _surface.withValues(alpha: _isDark ? 0.82 : 0.96),
         ),
         child: Icon(
           Icons.arrow_back_ios_new_rounded,
@@ -559,7 +442,6 @@ class _LevelScreenState extends State<LevelScreen>
       ),
     );
   }
-
 
   Widget _starCounter() {
     return Container(
@@ -596,13 +478,7 @@ class _LevelScreenState extends State<LevelScreen>
   // ───────────────────────── Journey summary (hero card) ─────────────────
 
   Widget _journeySummary(int unlocked) {
-    final total = LevelDesigns.totalLevels;
-    final completed = (unlocked - 1).clamp(0, total);
-    final progress = total == 0 ? 0.0 : completed / total;
-
-    final completedSegments = _segments
-        .where((segment) => _isSegmentCompleted(segment.number, unlocked))
-        .length;
+    final completedLevels = unlocked - 1;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -615,7 +491,6 @@ class _LevelScreenState extends State<LevelScreen>
             end: Alignment.bottomRight,
             colors: [_modeColor, _modeDeep],
           ),
-
           boxShadow: [
             BoxShadow(
               color: _modeColor.withValues(alpha: _isDark ? 0.38 : 0.30),
@@ -646,26 +521,8 @@ class _LevelScreenState extends State<LevelScreen>
                   color: Colors.white.withValues(alpha: 0.13),
                 ),
               ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 90,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.18),
-                        Colors.white.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 20, 10, 18),
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -696,14 +553,14 @@ class _LevelScreenState extends State<LevelScreen>
                                 'Your adventure',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: _fs(AppFontSize.xl + 2), // 18
+                                  fontSize: _fs(AppFontSize.xl + 2),
                                   letterSpacing: -0.5,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '$completed of $total levels completed',
+                                '$completedLevels levels completed',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -717,44 +574,32 @@ class _LevelScreenState extends State<LevelScreen>
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${(progress * 100).round()}%',
+                          '∞',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: _fs(AppFontSize.h2), // 28
-                            letterSpacing: -1.2,
+                            fontSize: _fs(34),
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 18),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: progress),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, _) {
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Stack(
-                            children: [
-                              Container(
-                                height: 8,
-                                color: Colors.black.withValues(alpha: 0.22),
-                              ),
-                              FractionallySizedBox(
-                                widthFactor: value.clamp(0.0, 1.0),
-                                child: Container(
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                            ],
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: 1,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
@@ -762,8 +607,8 @@ class _LevelScreenState extends State<LevelScreen>
                       runSpacing: 8,
                       children: [
                         _summaryChip(
-                          Icons.flag_rounded,
-                          '$completedSegments/${_segments.length} segments',
+                          Icons.check_circle_rounded,
+                          '$completedLevels completed',
                         ),
                         _summaryChip(Icons.star_rounded, '$_totalStars stars'),
                         _summaryChip(
@@ -811,487 +656,116 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-  // ───────────────────────── Segment list ─────────────────────────
+  // ───────────────────────── Level list ─────────────────────────
 
-  Widget _segmentList(int unlocked) {
-    final every = AdConfig.nativeEnabled
-        ? RemoteConfigService.instance.nativeEverySegments
-        : 0;
+  Widget _levelList(int unlocked) {
+    final completed = unlocked - 1;
+    final visibleCount = _visibleLimitFor(completed);
 
-    final segCount = _segments.length;
-    final adCount = every > 0 ? (segCount - 1) ~/ every : 0;
-    final block = every + 1;
-
+    // SliverChildBuilderDelegate builds tiles lazily, so only the tiles
+    // near the viewport exist as widgets, however large the limit is.
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 30),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate((context, index) {
-          // Native ad slot (between segment cards, never after the last).
-          if (every > 0 && (index + 1) % block == 0) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 18),
-              child: NativeAdService(
-                key: ValueKey('native-$_mode-$index'),
-                accent: _modeColor,
-                isDark: _isDark,
-                surface: _surface,
-                textPrimary: _textPrimary,
-                textSecondary: _textSecondary,
-              ),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      sliver: SliverGrid(
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            final level = index + 1;
+            return _animatedLevelTile(
+              index: index,
+              child: _levelTile(level, unlocked),
             );
-          }
-
-          final segIndex = every > 0 ? index - ((index + 1) ~/ block) : index;
-          final segment = _segments[segIndex];
-
-          if (_segmentLevelCount(segment.number) == 0) {
-            return const SizedBox.shrink();
-          }
-
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: _segmentCard(segment: segment, unlocked: unlocked),
-          );
-        }, childCount: segCount + adCount),
-      ),
-    );
-  }
-
-  // ───────────────────────── Segment card ─────────────────────────
-
-  Widget _segmentCard({required _LevelSegment segment, required int unlocked}) {
-    final start = _segmentStart(segment.number);
-    final end = _segmentEnd(segment.number);
-
-    final isUnlocked = _isSegmentUnlocked(segment.number, unlocked);
-    final isCompleted = _isSegmentCompleted(segment.number, unlocked);
-
-    final completedLevels = _completedLevelsInSegment(segment.number, unlocked);
-
-    final totalLevels = _segmentLevelCount(segment.number);
-
-    final progress = totalLevels == 0
-        ? 0.0
-        : (completedLevels / totalLevels).clamp(0.0, 1.0);
-
-    final stars = _starsInSegment(segment.number);
-    // Mode-wise color (purple / orange / green), not the segment's own color.
-    final accent = _modeColor;
-
-    final muted = _isDark ? const Color(0xFF9BA6B8) : const Color(0xFF8993A5);
-
-    final borderColor = isCompleted
-        ? _success.withValues(alpha: 0.45)
-        : isUnlocked
-        ? accent.withValues(alpha: _isDark ? 0.45 : 0.35)
-        : _hairline;
-
-    final iconColor = isCompleted
-        ? _success
-        : isUnlocked
-        ? accent
-        : muted;
-
-    final statusLabel = isCompleted
-        ? 'Completed'
-        : isUnlocked
-        ? 'In progress'
-        : 'Locked';
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: Color.lerp(
-          _surface,
-          accent,
-          isUnlocked ? (_isDark ? 0.07 : 0.035) : 0,
+          },
+          childCount: visibleCount,
+          addAutomaticKeepAlives: false,
+          addRepaintBoundaries: true,
         ),
-        border: Border.all(color: borderColor, width: 0.5),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(
-              alpha: isUnlocked ? (_isDark ? 0.12 : 0.09) : 0.02,
-            ),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 9,
+          mainAxisSpacing: 9,
+          childAspectRatio: 0.95,
+        ),
       ),
-      child: Stack(
-        children: [
-          // Faint maze texture in the card corner.
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _MazePainter(
-                  color: accent.withValues(alpha: isUnlocked ? 0.05 : 0.02),
-                  cell: 30,
-                  seed: segment.number + 2,
-                ),
-              ),
+    );
+  }
+
+  /// Shown under the last visible level. Tells the player how many more
+  /// levels must be completed before the next batch appears.
+  Widget _unlockFooter(int unlocked) {
+    final completed = unlocked - 1;
+    final visibleCount = _visibleLimitFor(completed);
+
+    if (visibleCount >= _maximumLevelCount) {
+      return const SliverToBoxAdapter(child: SizedBox(height: 30));
+    }
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 16, 10, 30),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: _isDark ? 0.75 : 0.95),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: _modeColor.withValues(alpha: _isDark ? 0.30 : 0.28),
             ),
           ),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(17),
-                        gradient: isUnlocked
-                            ? LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  iconColor,
-                                  Color.lerp(iconColor, Colors.black, 0.28)!,
-                                ],
-                              )
-                            : null,
-                        color: isUnlocked
-                            ? null
-                            : muted.withValues(alpha: 0.14),
-                        border: Border.all(
-                          color: Colors.white.withValues(
-                            alpha: isUnlocked ? 0.28 : 0.06,
-                          ),
-                        ),
-                        boxShadow: isUnlocked
-                            ? [
-                                BoxShadow(
-                                  color: iconColor.withValues(alpha: 0.35),
-                                  blurRadius: 14,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: Icon(
-                        isUnlocked ? segment.icon : Icons.lock_rounded,
-                        size: 25,
-                        color: isUnlocked ? Colors.white : muted,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [_modeColor, _modeDeep],
                       ),
                     ),
-                    const SizedBox(width: 13),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            segment.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _textPrimary,
-                              fontSize: _fs(AppFontSize.xl),
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
-                              height: 1.15,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            segment.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _textSecondary,
-                              fontSize: _fs(AppFontSize.sm),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
+                    child: const Icon(
+                      Icons.lock_open_rounded,
+                      color: Colors.white,
+                      size: 24,
                     ),
-                    const SizedBox(width: 8),
-                    if (isCompleted)
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: _success.withValues(alpha: 0.14),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _success.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 19,
-                          color: _success,
-                        ),
-                      )
-                    else
-                      Text(
-                        '${(progress * 100).round()}%',
-                        style: TextStyle(
-                          color: isUnlocked ? accent : muted,
-                          fontSize: 	_fs(AppFontSize.title),
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -0.8,
-                        ),
-                      ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                // Progress bar + labels
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(
-                    begin: 0,
-                    end: isUnlocked ? progress : 0,
                   ),
-                  duration: const Duration(milliseconds: 800),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) {
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Stack(
-                        children: [
-                          Container(
-                            height: 6,
-                            color: _isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : Colors.black.withValues(alpha: 0.07),
-                          ),
-                          FractionallySizedBox(
-                            widthFactor: value.clamp(0.0, 1.0),
-                            child: Container(
-                              height: 6,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isCompleted
-                                      ? [_success, _success]
-                                      : [
-                                          accent,
-                                          Color.lerp(
-                                            accent,
-                                            Colors.black,
-                                            0.25,
-                                          )!,
-                                        ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-
-                const SizedBox(height: 8),
-
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: iconColor.withValues(
-                          alpha: _isDark ? 0.16 : 0.11,
-                        ),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: iconColor,
-                          fontSize: _fs(AppFontSize.xs),
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Levels $start–$end',
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: _fs(AppFontSize.xs + 0.5),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                // Level selection
-                if (isUnlocked)
-                  _buildSegmentLevels(segment: segment, unlocked: unlocked)
-                else
-                  _lockedSegmentMessage(segment, start),
-
-                const SizedBox(height: 12),
-
-                // Footer
-                Container(
-                  padding: const EdgeInsets.only(top: 11),
-                  decoration: BoxDecoration(
-                    border: Border(top: BorderSide(color: _hairline)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.layers_outlined, size: 17, color: muted),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          '$completedLevels/$totalLevels completed',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Complete more levels to unlock the next levels!',
                           style: TextStyle(
-                            color: muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                            color: _textPrimary,
+                            fontSize: _fs(AppFontSize.lg),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.2,
+                            height: 1.2,
                           ),
                         ),
-                      ),
-                      const Spacer(),
-                      const Icon(
-                        Icons.star_rounded,
-                        size: 18,
-                        color: _starGold,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '$stars',
-                        style: TextStyle(
-                          color: _textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        'stars',
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  // ───────────────────────── Segment levels ─────────────────────────
-
-  Widget _buildSegmentLevels({
-    required _LevelSegment segment,
-    required int unlocked,
-  }) {
-    final start = _segmentStart(segment.number);
-    final end = _segmentEnd(segment.number);
-    final count = end - start + 1;
-
-    return GridView.builder(
-      key: ValueKey('segment-${segment.number}-$_mode-$unlocked'),
-      shrinkWrap: true,
-      primary: false,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      itemCount: count,
-      addAutomaticKeepAlives: false,
-      addRepaintBoundaries: true,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 9,
-        mainAxisSpacing: 9,
-        childAspectRatio: 0.95,
-      ),
-      itemBuilder: (context, index) {
-        final level = start + index;
-
-        return _animatedLevelTile(
-          index: level - 1,
-          child: _levelTile(level, unlocked, segmentColor: segment.color),
-        );
-      },
-    );
-  }
-
-  // ───────────────────────── Locked segment ─────────────────────────
-
-  Widget _lockedSegmentMessage(_LevelSegment segment, int start) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      decoration: BoxDecoration(
-        color: _locked,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _hairline),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _textSecondary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.lock_outline_rounded,
-              size: 18,
-              color: _textSecondary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Complete Segment ${segment.number - 1}',
-                  style: TextStyle(
-                    color: _textPrimary,
-                    fontSize: _fs(AppFontSize.md), // 13
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  'Levels $start–${_segmentEnd(segment.number)} unlock next.',
-                  style: TextStyle(
-                    color: _textSecondary,
-                    fontSize: _fs(AppFontSize.xs + 0.5), // 11
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.arrow_forward_rounded,
-            size: 17,
-            color: _textSecondary.withValues(alpha: 0.65),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   // ───────────────────────── Level tile ─────────────────────────
 
-  Widget _levelTile(int level, int unlocked, {required Color segmentColor}) {
+  Widget _levelTile(int level, int unlocked) {
     final isUnlocked = level <= unlocked;
     final isCompleted = level < unlocked;
     final isCurrent = level == unlocked;
@@ -1350,32 +824,34 @@ class _LevelScreenState extends State<LevelScreen>
                       alignment: Alignment.centerLeft,
                       child: isCurrent
                           ? Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.22),
-                                borderRadius: BorderRadius.circular(7),
-                              ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
                         child: Text(
                           'Current',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: _fs(AppFontSize.tiny - 1), // 8.5
+                            fontSize: _fs(AppFontSize.tiny - 1),
                             fontWeight: FontWeight.w900,
                             letterSpacing: 0.2,
                           ),
                         ),
-                            )
+                      )
                           : Text(
-                              'Level',
-                              style: TextStyle(
-                                color: muted.withValues(alpha: 0.8),
-                                fontSize: _fs(AppFontSize.tiny), // 9.5
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                        isCompleted ? 'Completed' : 'Level',
+                        style: TextStyle(
+                          color: isCompleted
+                              ? _success
+                              : muted.withValues(alpha: 0.75),
+                          fontSize: _fs(AppFontSize.tiny),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -1396,7 +872,11 @@ class _LevelScreenState extends State<LevelScreen>
                       ),
                     )
                   else
-                    Icon(Icons.lock_rounded, size: 15, color: muted),
+                    Icon(
+                      Icons.lock_rounded,
+                      size: 15,
+                      color: _textSecondary.withValues(alpha: 0.55),
+                    ),
                 ],
               ),
 
@@ -1427,26 +907,34 @@ class _LevelScreenState extends State<LevelScreen>
               SizedBox(
                 height: 17,
                 child: isUnlocked
-                    ? Center(child: _stars(earnedStars, onGradient: isCurrent))
-                    : Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.lock_outline_rounded,
-                            size: 11,
-                            color: muted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Locked',
-                            style: TextStyle(
-                              color: muted,
-                              fontSize: _fs(AppFontSize.tiny), // 9.5
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                    ? Center(
+                  child: _stars(
+                    earnedStars,
+                    onGradient: isCurrent,
+                  ),
+                )
+                    : Center(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_outline_rounded,
+                        size: 11,
+                        color: _textSecondary.withValues(alpha: 0.55),
                       ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Not unlocked',
+                        style: TextStyle(
+                          color: _textSecondary.withValues(alpha: 0.65),
+                          fontSize: _fs(AppFontSize.tiny),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -1523,24 +1011,6 @@ class _MazePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _MazePainter old) =>
       old.color != color || old.cell != cell || old.seed != seed;
-}
-
-// ───────────────────────── Segment model ─────────────────────────
-
-class _LevelSegment {
-  final int number;
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-
-  const _LevelSegment({
-    required this.number,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-  });
 }
 
 // ───────────────────────── One-time tile entrance ─────────────────────────

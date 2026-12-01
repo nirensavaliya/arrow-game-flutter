@@ -894,46 +894,16 @@ class GameController extends GetxController {
   // Up to level 20 the open count goes down (easy -> harder).
   // After level 20 it goes UP: many open arrows, but most are decoys
   // (see _decoyMode), so the level gets harder, not easier.
-  static const List<(int, double)> _openCountKeys = [
-    (6, 3.0),
-    (10, 4.0),
-    (15, 5.0),
-    (20, 6.0),
-    (30, 8.0),
-    (40, 10.0),
-    (50, 12.0),
-    (65, 14.0),
-    (80, 16.0),
-    (90, 18.0),
-    (100, 20.0),
-    (110, 22.0),
-    (120, 24.0),
-  ];
-
-  // First level where the "many open arrows, but few of them useful" rule
-  // and the "gets harder while you clear" rule are used.
+  // Procedural open-arrow target. It grows smoothly with level number;
+  // no hand-authored progression table is required.
   static const int _decoyFromLevel = 11;
 
-  // True while a level above 20 is being generated. In this mode the
-  // complexity score punishes open arrows that unlock other arrows, so the
-  // open arrows are mostly decoys and only a few are the real next step.
   bool _decoyMode = false;
 
   double _openCountForLevel(int lvl) {
-    final l = lvl.clamp(6, LevelDesigns.totalLevels).toInt();
-
-    for (var i = 1; i < _openCountKeys.length; i++) {
-      final b = _openCountKeys[i];
-
-      if (l <= b.$1) {
-        final a = _openCountKeys[i - 1];
-        final t = (l - a.$1) / (b.$1 - a.$1);
-
-        return a.$2 + (b.$2 - a.$2) * t;
-      }
-    }
-
-    return _openCountKeys.last.$2;
+    final l = math.max(1, lvl).toInt();
+    final progress = (l - 1).toDouble();
+    return 1.0 + 0.72 * math.sqrt(progress) + 0.16 * progress;
   }
 
   /// Share of playable cells that touch the outside of the design (the board
@@ -970,16 +940,6 @@ class GameController extends GetxController {
   /// Based on the level (table), the arrow count of the level and the design
   /// (edge exposure of the silhouette).
   (int, int) _openRange(int lvl, LevelGrid grid, int arrowCount) {
-    if (LevelDesigns.isTutorial(lvl)) {
-      return (arrowCount, arrowCount);
-    }
-
-    // Levels 2-5: at most one third of the arrows are open at the start.
-    if (lvl <= 5) {
-      final c = math.max(1, arrowCount ~/ 3);
-      return (math.max(1, c - 1), c);
-    }
-
     final count = math.max(1, arrowCount);
 
     final target = _openCountForLevel(lvl) * _designOpenFactor(grid);
@@ -1030,12 +990,12 @@ class GameController extends GetxController {
 
   /// Arrows that sit on the exit ray of [path] (the arrows blocking it).
   Set<int> _blockersOf(
-    List<int> path,
-    int self,
-    Map<int, int> owner,
-    int cols,
-    int rows,
-  ) {
+      List<int> path,
+      int self,
+      Map<int, int> owner,
+      int cols,
+      int rows,
+      ) {
     final deps = <int>{};
 
     if (path.length < 2) return deps;
@@ -1176,15 +1136,15 @@ class GameController extends GetxController {
 
     // Fewer singles, more multi-blocked arrows, narrow frontier.
     return (
-      free,
-      solvable,
-      maxDepth * 100000 +
-          totalDeps * 4 +
-          multi * multiWeight -
-          singles * 80 -
-          choices * 30 -
-          decoyPenalty -
-          taperPenalty,
+    free,
+    solvable,
+    maxDepth * 100000 +
+        totalDeps * 4 +
+        multi * multiWeight -
+        singles * 80 -
+        choices * 30 -
+        decoyPenalty -
+        taperPenalty,
     );
   }
 
@@ -1334,12 +1294,8 @@ class GameController extends GetxController {
 
     List<List<int>>? paths;
 
-    // Level 1: exactly three simple arrows that fill the block.
-    if (LevelDesigns.isTutorial(lvl)) {
-      paths = _tutorialPaths(cols, rows, allowed);
-    }
-
-    paths ??= _bestPaths(lvl, grid);
+    // Level 1 and every later level use the same procedural path builder.
+    paths = _bestPaths(lvl, grid);
 
     return [
       for (final p in paths)
@@ -1350,39 +1306,6 @@ class GameController extends GetxController {
           ],
         ),
     ];
-  }
-
-  /// Splits a full rectangle into three bands. Each band is one snake arrow
-  /// whose head ends on the board edge, so all three arrows can always exit.
-  List<List<int>>? _tutorialPaths(int cols, int rows, Set<int> allowed) {
-    if (cols < 2 || rows < 3 || allowed.length != cols * rows) {
-      return null;
-    }
-
-    final base = rows ~/ 3;
-    final extra = rows % 3;
-
-    final paths = <List<int>>[];
-    var row = 0;
-
-    for (var band = 0; band < 3; band++) {
-      final height = base + (band < extra ? 1 : 0);
-      final path = <int>[];
-
-      for (var k = 0; k < height; k++) {
-        final leftToRight = (k % 2 == 0) == (band % 2 == 0);
-
-        for (var i = 0; i < cols; i++) {
-          final col = leftToRight ? i : cols - 1 - i;
-          path.add((row + k) * cols + col);
-        }
-      }
-
-      paths.add(path);
-      row += height;
-    }
-
-    return paths;
   }
 
   List<List<int>> _bestPaths(int lvl, LevelGrid grid) {
@@ -1396,7 +1319,7 @@ class GameController extends GetxController {
     var target = LevelDesigns.safeArrowCount(lvl, grid, cellsPerArrow: 2);
 
     // Keep arrows short enough that the board stays busy.
-    if (!LevelDesigns.isTutorial(lvl)) {
+    if (lvl > 1) {
       target = math.max(target, (cells / maxLen).ceil());
     }
 
@@ -1574,9 +1497,9 @@ class GameController extends GetxController {
     final dist = {
       for (final id in allowed)
         id:
-            math.sqrt(
-              math.pow(id % cols - cx, 2) + math.pow(id ~/ cols - cy, 2),
-            ) +
+        math.sqrt(
+          math.pow(id % cols - cx, 2) + math.pow(id ~/ cols - cy, 2),
+        ) +
             rng.nextDouble() * 1.5,
     };
 
@@ -1992,12 +1915,12 @@ class GameController extends GetxController {
 
             isGameOver.value = true;
             message.value =
-                '${modeConfig.maxWrongClicks} wrong clicks! Game over.';
+            '${modeConfig.maxWrongClicks} wrong clicks! Game over.';
 
             _stopTimer();
           } else {
             message.value =
-                'Wrong clicks: ${wrongClicks.value}/'
+            'Wrong clicks: ${wrongClicks.value}/'
                 '${modeConfig.maxWrongClicks}';
           }
         }

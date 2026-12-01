@@ -88,8 +88,8 @@ class RemoteConfigService {
     'native_id_ios': '',
     'test_native_id_android': '',
     'test_native_id_ios': '',
-    // Show one native ad after every N segment cards. 0 = never.
-    'native_every_segments': '',
+    // Show one native ad after every N Level. 0 = never.
+    'native_every_levels': '',
     // ==================== FORCE UPDATE ====================
     // All empty on purpose. Set the real values in Firebase Console.
 
@@ -287,8 +287,8 @@ class RemoteConfigService {
   String get testNativeIdAndroid => _string('test_native_id_android');
   String get testNativeIdIos => _string('test_native_id_ios');
 
-  int get nativeEverySegments =>
-      _int('native_every_segments').clamp(0, 12).toInt();
+  int get nativeEveryLevel =>
+      _int('native_every_levels').clamp(0, 12).toInt();
 
   // ==================== Force Update ====================
 
