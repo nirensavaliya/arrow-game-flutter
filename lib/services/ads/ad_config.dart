@@ -40,21 +40,49 @@ class AdConfig {
 
   // ==================== AD CONTROL ====================
 
-  /// Master switch: false = NO ads at all.
+  // Master switch: false = NO ads at all.
   static bool get adsEnabled => _rc.adsEnabled;
 
-  /// Interstitials allowed = master switch AND interstitial switch.
+  // Interstitials allowed = master switch AND interstitial switch.
   static bool get interstitialEnabled =>
       _rc.adsEnabled && _rc.interstitialEnabled;
 
-  /// Rewarded ads allowed = master switch AND rewarded switch.
+  // Rewarded ads allowed = master switch AND rewarded switch.
   static bool get rewardedEnabled => _rc.adsEnabled && _rc.rewardedEnabled;
 
-  /// Banners allowed = master switch AND banner switch.
+  // Banners allowed = master switch AND banner switch.
   static bool get bannerEnabled => _rc.adsEnabled && _rc.bannerEnabled;
 
-  /// App open ads allowed = master switch AND app open switch.
+  // App open ads allowed = master switch AND app open switch.
   static bool get appOpenEnabled => _rc.adsEnabled && _rc.appOpenEnabled;
+
+  // Hint ads allowed = master + rewarded + hint switch.
+  static bool get rewardedHintEnabled =>
+      _rc.adsEnabled && _rc.rewardedEnabled && _rc.rewardedHintEnabled;
+
+  // Restart ads allowed = master + rewarded + restart switch.
+  static bool get rewardedRestartEnabled =>
+      _rc.adsEnabled && _rc.rewardedEnabled && _rc.rewardedRestartEnabled;
+
+  // Bonus (x1.2 / x1.5) ads allowed = master + rewarded + bonus switch.
+  static bool get rewardedBonusEnabled =>
+      _rc.adsEnabled && _rc.rewardedEnabled && _rc.rewardedBonusEnabled;
+
+  // Continue ads allowed = master + rewarded + continue switch.
+  static bool get rewardedContinueEnabled =>
+      _rc.adsEnabled && _rc.rewardedEnabled && _rc.rewardedContinueEnabled;
+
+  // Splash interstitial = master + interstitial + splash switch.
+  static bool get splashInterstitialEnabled =>
+      interstitialEnabled && _rc.splashAdEnabled;
+
+  // Onboarding interstitial = master + interstitial + onboarding switch.
+  static bool get onboardingInterstitialEnabled =>
+      interstitialEnabled && _rc.onboardingAdEnabled;
+
+  // After-level interstitial = master + interstitial + level switch.
+  static bool get levelCompleteInterstitialEnabled =>
+      interstitialEnabled && _rc.levelCompleteAdEnabled;
 
   /// Automatic: debug and profile builds use TEST ids.
   /// Only a real release build uses the REAL ids from Remote Config.

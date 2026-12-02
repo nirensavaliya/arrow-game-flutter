@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../controller/theme_controller.dart';
+import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../storage/settings_storage.dart';
 import '../game/game_intro_screen.dart';
@@ -90,7 +91,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _themeController = Get.find<ThemeController>();
 
     // Preload while onboarding is displayed.
-    _interstitialAdService.loadAd();
+    if (AdConfig.onboardingInterstitialEnabled) {
+      _interstitialAdService.loadAd();
+    }
   }
 
   @override
@@ -116,7 +119,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     if (!mounted) return;
 
-    _interstitialAdService.show(onDone: _navigateToGame);
+    if (AdConfig.onboardingInterstitialEnabled) {
+      _interstitialAdService.show(onDone: _navigateToGame);
+    } else {
+      _navigateToGame();
+    }
   }
 
   void _navigateToGame() {

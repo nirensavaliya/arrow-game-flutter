@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/force_update_service.dart';
 import '../../storage/settings_storage.dart';
@@ -62,7 +63,9 @@ class _SplashScreenState extends State<SplashScreen> {
     _updateCheckFuture = ForceUpdateService.instance.isUpdateRequired();
 
     // Preload interstitial ad while splash video is playing.
-    _interstitialAdService.loadAd();
+    if (AdConfig.splashInterstitialEnabled) {
+      _interstitialAdService.loadAd();
+    }
   }
 
   @override
@@ -176,14 +179,17 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 
-      // Returning user: wait for splash interstitial.
-      debugPrint('Splash: Waiting 5 seconds for interstitial ad.');
+      // Ad switched off: go straight to the game, no 5-second wait.
+      if (!AdConfig.splashInterstitialEnabled) {
+        _navigateToDashboard();
+        return;
+      }
 
+      debugPrint('Splash: Waiting 5 seconds for interstitial ad.');
       await Future.delayed(const Duration(seconds: 5));
 
       if (!mounted) return;
 
-      // Show ad if available, otherwise navigate directly.
       _interstitialAdService.show(onDone: _navigateToDashboard);
     } catch (e) {
       debugPrint('Splash transition error: $e');

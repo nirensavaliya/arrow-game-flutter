@@ -6,6 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
+import '../../services/ads/ad_config.dart';
+import '../../services/ads/native_ad_service.dart';
+import '../../services/remote_config_service.dart';
 import '../game/game_screen.dart';
 import '../../storage/game_storage.dart';
 
@@ -105,18 +108,24 @@ class _LevelScreenState extends State<LevelScreen>
   late final AnimationController _ambient;
   late final Animation<double> _headerFade;
 
+  // Entrance animation runs only during the first screen frame.
+  bool _initialEntranceWindow = true;
+
+  // Prevents an already animated tile from animating again.
+  final Set<int> _animatedLevelIndices = {};
+
   // ───────────────────────── Progression-gated level grid ─────────────────
 
   // Initially display 500 levels.
   static const int _initialLevelCount = 500;
 
-// First additional batch unlocks after 10 completed levels.
+  // First additional batch unlocks after 10 completed levels.
   static const int _firstUnlockMilestone = 10;
 
-// First unlock adds 15 levels.
+  // First unlock adds 15 levels.
   static const int _firstUnlockBatchSize = 15;
 
-// After the first unlock, every 10 completed levels adds 10 more.
+  // After the first unlock, every 10 completed levels adds 10 more.
   static const int _unlockInterval = 10;
   static const int _unlockBatchSize = 10;
 
@@ -130,12 +139,14 @@ class _LevelScreenState extends State<LevelScreen>
     final additionalMilestones =
         (completedLevels - _firstUnlockMilestone) ~/ _unlockInterval;
 
-    final visibleCount = _initialLevelCount +
+    final visibleCount =
+        _initialLevelCount +
         _firstUnlockBatchSize +
         (additionalMilestones * _unlockBatchSize);
 
     return visibleCount.clamp(0, _maximumLevelCount);
   }
+
   late final ScrollController _scrollController;
 
   // ───────────────────────── Lifecycle ─────────────────────────
@@ -163,6 +174,12 @@ class _LevelScreenState extends State<LevelScreen>
     _headerFade = Tween<double>(begin: 0, end: 1).animate(curve);
 
     _intro.forward();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _initialEntranceWindow = false;
+      }
+    });
   }
 
   @override
@@ -662,28 +679,91 @@ class _LevelScreenState extends State<LevelScreen>
     final completed = unlocked - 1;
     final visibleCount = _visibleLimitFor(completed);
 
-    // SliverChildBuilderDelegate builds tiles lazily, so only the tiles
-    // near the viewport exist as widgets, however large the limit is.
+    // 0 = never (Remote Config: native_every_levels, clamped 0..12)
+    final every = RemoteConfigService.instance.nativeEveryLevel;
+    final showAds = AdConfig.nativeEnabled && every > 0;
+
+    const gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 3,
+      crossAxisSpacing: 9,
+      mainAxisSpacing: 9,
+      childAspectRatio: 0.95,
+    );
+
+    // No ads -> original lazy grid, unchanged.
+    if (!showAds) {
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+        sliver: SliverGrid(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) {
+              final level = index + 1;
+              return _animatedLevelTile(
+                index: index,
+                child: _levelTile(level, unlocked),
+              );
+            },
+            childCount: visibleCount,
+            addAutomaticKeepAlives: false,
+            addRepaintBoundaries: true,
+          ),
+          gridDelegate: gridDelegate,
+        ),
+      );
+    }
+
+    // With ads -> the list is split into blocks of `every` levels.
+    // Each block is a small grid; a full-width ad follows it.
+    final blockCount = (visibleCount + every - 1) ~/ every;
+
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-      sliver: SliverGrid(
+      sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final level = index + 1;
-            return _animatedLevelTile(
-              index: index,
-              child: _levelTile(level, unlocked),
+          (context, block) {
+            final startLevel = block * every + 1;
+            final endLevel = math.min(startLevel + every - 1, visibleCount);
+            final count = endLevel - startLevel + 1;
+
+            // Ad only after a full block, and only if more levels follow.
+            final showAdAfter = count == every && endLevel < visibleCount;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GridView.builder(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: gridDelegate,
+                  itemCount: count,
+                  itemBuilder: (context, i) {
+                    final level = startLevel + i; // real level number
+                    return _animatedLevelTile(
+                      index: level - 1,
+                      child: _levelTile(level, unlocked),
+                    );
+                  },
+                ),
+                if (showAdAfter) ...[
+                  const SizedBox(height: 9),
+                  NativeAdService(
+                    key: ValueKey('$_mode-native-$block'),
+                    accent: _modeColor,
+                    isDark: _isDark,
+                    surface: _surface,
+                    textPrimary: _textPrimary,
+                    textSecondary: _textSecondary,
+                  ),
+                ],
+                if (endLevel < visibleCount) const SizedBox(height: 9),
+              ],
             );
           },
-          childCount: visibleCount,
+          childCount: blockCount,
           addAutomaticKeepAlives: false,
           addRepaintBoundaries: true,
-        ),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 9,
-          mainAxisSpacing: 9,
-          childAspectRatio: 0.95,
         ),
       ),
     );
@@ -824,34 +904,34 @@ class _LevelScreenState extends State<LevelScreen>
                       alignment: Alignment.centerLeft,
                       child: isCurrent
                           ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Text(
-                          'Current',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: _fs(AppFontSize.tiny - 1),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      )
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Text(
+                                'Current',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: _fs(AppFontSize.tiny - 1),
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            )
                           : Text(
-                        isCompleted ? 'Completed' : 'Level',
-                        style: TextStyle(
-                          color: isCompleted
-                              ? _success
-                              : muted.withValues(alpha: 0.75),
-                          fontSize: _fs(AppFontSize.tiny),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                              isCompleted ? 'Completed' : 'Level',
+                              style: TextStyle(
+                                color: isCompleted
+                                    ? _success
+                                    : muted.withValues(alpha: 0.75),
+                                fontSize: _fs(AppFontSize.tiny),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -907,34 +987,29 @@ class _LevelScreenState extends State<LevelScreen>
               SizedBox(
                 height: 17,
                 child: isUnlocked
-                    ? Center(
-                  child: _stars(
-                    earnedStars,
-                    onGradient: isCurrent,
-                  ),
-                )
+                    ? Center(child: _stars(earnedStars, onGradient: isCurrent))
                     : Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        size: 11,
-                        color: _textSecondary.withValues(alpha: 0.55),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Not unlocked',
-                        style: TextStyle(
-                          color: _textSecondary.withValues(alpha: 0.65),
-                          fontSize: _fs(AppFontSize.tiny),
-                          fontWeight: FontWeight.w700,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 11,
+                              color: _textSecondary.withValues(alpha: 0.55),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Not unlocked',
+                              style: TextStyle(
+                                color: _textSecondary.withValues(alpha: 0.65),
+                                fontSize: _fs(AppFontSize.tiny),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),
@@ -971,6 +1046,16 @@ class _LevelScreenState extends State<LevelScreen>
   // ───────────────────────── Animated tile ─────────────────────────
 
   Widget _animatedLevelTile({required int index, required Widget child}) {
+    // Never animate tiles created during scrolling.
+    if (!_initialEntranceWindow) {
+      return child;
+    }
+
+    // Never replay an animation for an existing level.
+    if (!_animatedLevelIndices.add(index)) {
+      return child;
+    }
+
     return _StaggeredLevelEntry(
       key: ValueKey('$_mode-level-$index'),
       index: index,
@@ -1033,7 +1118,6 @@ class _StaggeredLevelEntryState extends State<_StaggeredLevelEntry>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _opacity;
-  late final Animation<double> _scale;
   late final Animation<Offset> _slide;
 
   @override
@@ -1042,7 +1126,7 @@ class _StaggeredLevelEntryState extends State<_StaggeredLevelEntry>
 
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 320),
+      duration: const Duration(milliseconds: 220),
     );
 
     final curve = CurvedAnimation(
@@ -1052,28 +1136,23 @@ class _StaggeredLevelEntryState extends State<_StaggeredLevelEntry>
 
     _opacity = Tween<double>(begin: 0, end: 1).animate(curve);
 
-    _scale = Tween<double>(begin: 0.97, end: 1).animate(curve);
-
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.025),
+      begin: const Offset(0, 0.035),
       end: Offset.zero,
     ).animate(curve);
 
-    final stagger = (widget.index % 9) * 12;
+    // Small row-based stagger.
+    final delay = (widget.index ~/ 3) * 25;
 
-    if (stagger == 0) {
+    if (delay == 0) {
       _controller.forward();
     } else {
-      _startEntrance(stagger);
+      Future.delayed(Duration(milliseconds: delay), () {
+        if (mounted) {
+          _controller.forward();
+        }
+      });
     }
-  }
-
-  void _startEntrance(int staggerMs) {
-    Future<void>.delayed(Duration(milliseconds: staggerMs), () {
-      if (mounted && !_controller.isAnimating) {
-        _controller.forward();
-      }
-    });
   }
 
   @override
@@ -1087,14 +1166,7 @@ class _StaggeredLevelEntryState extends State<_StaggeredLevelEntry>
     return RepaintBoundary(
       child: FadeTransition(
         opacity: _opacity,
-        child: SlideTransition(
-          position: _slide,
-          child: ScaleTransition(
-            scale: _scale,
-            alignment: Alignment.center,
-            child: widget.child,
-          ),
-        ),
+        child: SlideTransition(position: _slide, child: widget.child),
       ),
     );
   }

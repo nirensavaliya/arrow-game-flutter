@@ -58,7 +58,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     _GameMode(
       title: 'Normal Mode',
       tagline: 'PLAY YOUR WAY',
-      subtitle: 'Take your time, read the maze and find the perfect path.',
+      subtitle: 'Take your time, read the maze and find the perfect path. No timer — just smart moves and a lives system.',
       detail: '${GameModeConfig.forMode(GameMode.normal).startingLives} lives',
       detailIcon: Icons.favorite_rounded,
       icon: Icons.explore_rounded,
@@ -72,7 +72,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       title: 'Timed Challenge',
       tagline: 'RACE THE CLOCK',
       subtitle:
-          'Every level is a race against time. Plan quickly and stay sharp.',
+          'Every level is a race against time. Plan quickly and stay sharp. and beat the clock.',
       detail: 'Time limit per level',
       detailIcon: Icons.hourglass_bottom_rounded,
       icon: Icons.timer_rounded,
@@ -85,7 +85,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     _GameMode(
       title: 'Speed Run',
       tagline: 'GO ALL IN',
-      subtitle: 'Clear as many puzzles as possible before your session ends.',
+      subtitle: 'Clear as many puzzles as possible before your session ends. Endless boards — beat your record.',
       detail:
           '${GameModeConfig.forMode(GameMode.speedRun).sessionDurationSeconds} seconds',
       detailIcon: Icons.bolt_rounded,
@@ -426,11 +426,9 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       },
     );
   }
-
   // --------------------------------------------------
   // TOP BAR
   // --------------------------------------------------
-
   Widget _buildTopBar(_GameMode mode) {
     return Row(
       children: [
@@ -590,7 +588,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          'Swipe to explore modes. Progress is saved separately.',
+          'Swipe to explore modes. Your progress is saved separately for each one.',
           style: TextStyle(
             color: _textSecondary,
             fontSize: _f(AppFontSize.md),
@@ -841,7 +839,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                     const SizedBox(height: 8),
                     Text(
                       mode.subtitle,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.88),

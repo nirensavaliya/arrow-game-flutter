@@ -18,7 +18,7 @@ import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/remote_config_service.dart';
 import '../../services/vibration_service.dart';
-import '../level/level_design.dart';
+// import '../level/level_design.dart';
 import '../result/result_dialog.dart';
 
 class GameScreen extends StatefulWidget {
@@ -565,7 +565,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     // Ad every N levels (N from Remote Config), only when ads are enabled
     // (never after level 1 unless N is 1).
-    if (c.canShowInterstitial &&
+    if (c.canShowInterstitialAfterLevel &&
         _adEveryLevels > 0 &&
         finished % _adEveryLevels == 0) {
       _interstitialAdService.show(onDone: proceed);
@@ -756,7 +756,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     // No restarts left: offer the rewarded ad.
     // _onRestartTap
-    if (!c.canShowRewarded) {
+    if (!c.canShowRewardedForRestart) {
       Get.snackbar(
         'No restarts left',
         'You have used all your restarts.',
@@ -873,7 +873,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     final c0 = Get.find<GameController>();
     if (c0.canShowRewarded) _rewardedAdService.loadAd();
-    if (c0.canShowInterstitial) _interstitialAdService.loadAd();
+    if (c0.canShowInterstitialAfterLevel) _interstitialAdService.loadAd();
     _readArguments();
 
     _entranceController = AnimationController(
@@ -1214,13 +1214,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 onSecondary: () => _restartLevel(c),
                 onHome: () => Get.until((route) => route.isFirst),
 
-                // Show the rewarded-ad button only after all hearts are lost.
-                onWatchAd: !won && c.canShowRewarded
+                // Show the rewarded-ad button only after all hearts are lost
+                // AND the continue switch is on.
+                onWatchAd: !won && c.canShowRewardedForContinue
                     ? () => _watchRewardedAd(c)
                     : null,
 
                 bonusClaimed: c.bonusClaimed.value,
-                onWatchAdBonus: won && c.canShowRewarded
+                onWatchAdBonus: won && c.canShowRewardedForBonus
                     ? (m) => _watchAdForBonus(c, m)
                     : null,
               ),
@@ -1322,7 +1323,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             // Restart button (with remaining count / AD badge)
             Obx(() {
               final left = c.restartsRemaining.value;
-              final showBadge = c.canShowRewarded;
+              final showBadge = c.canShowRewardedForRestart;
               return _sc(
                 k: _kRestart,
                 title: 'Restart',
@@ -1418,7 +1419,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Widget _levelPill(GameController c) {
     return Obx(() {
       final level = c.level.value;
-      final designName = LevelDesigns.forLevel(level).name;
+      // final designName = LevelDesigns.forLevel(level).name;
 
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -1440,22 +1441,22 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ),
             ),
           ),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            child: Text(
-              designName,
-              key: ValueKey('$level-$designName'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _textSecondary,
-                fontSize: _fs(AppFontSize.sm), // 11.5
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-              ),
-            ),
-          ),
+          // AnimatedSwitcher(
+          //   duration: const Duration(milliseconds: 180),
+          //   child: Text(
+          //     designName,
+          //     key: ValueKey('$level-$designName'),
+          //     maxLines: 1,
+          //     overflow: TextOverflow.ellipsis,
+          //     textAlign: TextAlign.center,
+          //     style: TextStyle(
+          //       color: _textSecondary,
+          //       fontSize: _fs(AppFontSize.sm), // 11.5
+          //       fontWeight: FontWeight.w600,
+          //       letterSpacing: 0.2,
+          //     ),
+          //   ),
+          // ),
         ],
       );
     });

@@ -94,6 +94,8 @@ flutter:
       fonts:
         - asset: assets/fonts/Outfit-Black.ttf
           weight: 400
+        - asset: assets/fonts/Outfit-Regular.ttf
+          weight: 400
         - asset: assets/fonts/Outfit-Medium.ttf
           weight: 500
         - asset: assets/fonts/Outfit-Bold.ttf

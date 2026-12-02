@@ -53,6 +53,12 @@ class GameController extends GetxController {
   bool get canShowInterstitial => AdConfig.interstitialEnabled;
   bool get canShowRewarded => AdConfig.rewardedEnabled;
   bool get canShowBanner => AdConfig.bannerEnabled;
+  bool get canShowRewardedForHint => AdConfig.rewardedHintEnabled;
+  bool get canShowRewardedForRestart => AdConfig.rewardedRestartEnabled;
+  bool get canShowRewardedForBonus => AdConfig.rewardedBonusEnabled;
+  bool get canShowRewardedForContinue => AdConfig.rewardedContinueEnabled;
+  bool get canShowInterstitialAfterLevel =>
+      AdConfig.levelCompleteInterstitialEnabled;
 
   /// Rewarded placement for hint / restart / continue ads in the current mode.
   /// Timed Challenge and Speed Run share one ID; Normal uses the standard ID.
@@ -132,7 +138,8 @@ class GameController extends GetxController {
   // Hints are earned by watching rewarded ads.
   int get hintsPerAd => _rc.hintsPerAd;
   /// Ads are off → nothing to earn hints with, so hints are free and unlimited.
-  bool get hintsFree => !canShowRewarded;
+  /// Hint ad switch off → hints are free and unlimited.
+  bool get hintsFree => !canShowRewardedForHint;
   // ==================== RESTART LIMIT ====================
   // Values come from Firebase Remote Config.
   int get initialRestarts => _rc.initialRestarts;
@@ -217,8 +224,9 @@ class GameController extends GetxController {
 
   /// Uses one restart. Returns false when none are left.
   bool consumeRestart() {
-    // No way to earn more restarts → no limit.
-    if (!canShowRewarded) return true;
+    // Restart ads off → no way to earn more → no limit.
+    if (!canShowRewardedForRestart) return true;
+
 
     if (restartsRemaining.value <= 0) return false;
 
@@ -229,7 +237,7 @@ class GameController extends GetxController {
 
   /// Called after the player earns a rewarded ad.
   void grantRestartsFromAd() {
-    if (!canShowRewarded) return;
+    if (!canShowRewardedForRestart) return;
 
     final granted = restartsPerAd;
     if (granted <= 0) return;
@@ -450,7 +458,7 @@ class GameController extends GetxController {
   void grantHintFromAd() {
     // A rewarded callback must not grant anything if ads were disabled
     // remotely while the ad was loading or being shown.
-    if (!canShowRewarded) return;
+    if (!canShowRewardedForHint) return;
     final granted = hintsPerAd;
     if (granted <= 0) return;
 
@@ -2272,7 +2280,8 @@ class GameController extends GetxController {
   ///  - Timed Challenge / Speed Run, wrong-click limit: resets wrong clicks.
   void continueAfterRewardedAd() {
     // Do not grant a continue if ads were disabled remotely.
-    if (!canShowRewarded) return;
+    // Do not grant a continue if the continue ad switch is off.
+    if (!canShowRewardedForContinue) return;
     // Only revive a game that has actually ended.
     if (!isGameOver.value || isWon.value) return;
 
@@ -2348,7 +2357,8 @@ class GameController extends GetxController {
   /// Called after the rewarded ad finishes. One claim per win.
   void claimBonusCoins(double multiplier) {
     // Do not grant ad-multiplier coins if ads were disabled remotely.
-    if (!canShowRewarded) return;
+    // Do not grant ad-multiplier coins if the bonus ad switch is off.
+    if (!canShowRewardedForBonus) return;
 
     if (!isWon.value || !_rewardPaid || bonusClaimed.value) return;
     if (earnedCoins.value <= 0) return;

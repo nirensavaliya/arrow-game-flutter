@@ -13,10 +13,10 @@ class LevelGrid {
 
   bool contains(int x, int y) =>
       x >= 0 &&
-          x < cols &&
-          y >= 0 &&
-          y < rows &&
-          allowed.contains(y * cols + x);
+      x < cols &&
+      y >= 0 &&
+      y < rows &&
+      allowed.contains(y * cols + x);
 
   int get cellCount => allowed.length;
 }
@@ -29,6 +29,7 @@ typedef ShapeFn = bool Function(double x, double y);
 
 // Must match GameController.boardAspect. Used to size a board from a design.
 const double _boardAspect = 0.82;
+
 String _repeat(String value, int count) =>
     count <= 0 ? '' : List.filled(count, value).join();
 // =============================================================================
@@ -48,16 +49,16 @@ class LevelDesign {
   final bool _crisp;
 
   const LevelDesign._(
-      this.name,
-      this.category,
-      this.preferredLongSide,
-      this._shape,
-      this._minX,
-      this._maxX,
-      this._minY,
-      this._maxY,
-      this._crisp,
-      );
+    this.name,
+    this.category,
+    this.preferredLongSide,
+    this._shape,
+    this._minX,
+    this._maxX,
+    this._minY,
+    this._maxY,
+    this._crisp,
+  );
 
   /// Builds a design from a shape function.
   ///
@@ -68,15 +69,15 @@ class LevelDesign {
   /// with about [targetCells] playable cells. The result is limited to
   /// [minSide]..[maxSide].
   factory LevelDesign.shape(
-      String name,
-      String category,
-      ShapeFn shape, {
-        int preferredLongSide = 24,
-        double extent = 1.3,
-        int? targetCells,
-        int minSide = 6,
-        int maxSide = 66,
-      }) {
+    String name,
+    String category,
+    ShapeFn shape, {
+    int preferredLongSide = 24,
+    double extent = 1.3,
+    int? targetCells,
+    int minSide = 6,
+    int maxSide = 66,
+  }) {
     const samples = 180;
     final step = extent * 2 / samples;
 
@@ -108,7 +109,7 @@ class LevelDesign {
         name,
         category,
         1,
-            (_, _) => false,
+        (_, _) => false,
         0,
         1,
         0,
@@ -149,11 +150,11 @@ class LevelDesign {
   }
 
   factory LevelDesign.rows(
-      String name,
-      String category,
-      List<String> rows, {
-        int? preferredLongSide,
-      }) {
+    String name,
+    String category,
+    List<String> rows, {
+    int? preferredLongSide,
+  }) {
     var minX = 1 << 30;
     var maxX = -1;
     var minY = 1 << 30;
@@ -175,7 +176,7 @@ class LevelDesign {
         name,
         category,
         1,
-            (_, _) => false,
+        (_, _) => false,
         0,
         1,
         0,
@@ -191,7 +192,7 @@ class LevelDesign {
       name,
       category,
       preferredLongSide ?? math.max(width, height),
-          (x, y) {
+      (x, y) {
         final ix = x.floor();
         final iy = y.floor();
 
@@ -215,7 +216,7 @@ class LevelDesign {
 
     final width = source.fold<int>(
       0,
-          (value, line) => math.max(value, line.length),
+      (value, line) => math.max(value, line.length),
     );
 
     final result = <String>[];
@@ -256,7 +257,7 @@ class LevelDesign {
     name,
     category,
     preferredLongSide,
-        (x, y) => _shape(-x, y),
+    (x, y) => _shape(-x, y),
     -_maxX,
     -_minX,
     _minY,
@@ -268,7 +269,7 @@ class LevelDesign {
     name,
     category,
     preferredLongSide,
-        (x, y) => _shape(x, y) && !hole(x, y),
+    (x, y) => _shape(x, y) && !hole(x, y),
     _minX,
     _maxX,
     _minY,
@@ -281,9 +282,9 @@ class LevelDesign {
 
     return List.generate(
       grid.rows,
-          (y) => List.generate(
+      (y) => List.generate(
         grid.cols,
-            (x) => grid.contains(x, y) ? '#' : '.',
+        (x) => grid.contains(x, y) ? '#' : '.',
       ).join(),
     );
   }
@@ -415,7 +416,7 @@ class LevelDesign {
     if (components.isNotEmpty) {
       final largestSize = components.fold<int>(
         0,
-            (largest, component) => math.max(largest, component.length),
+        (largest, component) => math.max(largest, component.length),
       );
 
       final minimumComponentSize = math.max(2, (largestSize * 0.025).ceil());
@@ -428,7 +429,7 @@ class LevelDesign {
 
       if (allowed.isEmpty) {
         final largest = components.reduce(
-              (a, b) => a.length >= b.length ? a : b,
+          (a, b) => a.length >= b.length ? a : b,
         );
 
         allowed.addAll(largest);
@@ -513,7 +514,8 @@ class LevelDesign {
 // =============================================================================
 
 class LevelDesigns {
-  static const int totalLevels = 1000000000; // Practical unlimited-level ceiling.
+  static const int totalLevels =
+      1000000000; // Practical unlimited-level ceiling.
 
   // Keep the existing difficulty multiplier.
   static const double difficultyBoost = 1.25;
@@ -553,10 +555,10 @@ class LevelDesigns {
   }
 
   static int safeArrowCount(
-      int level,
-      LevelGrid grid, {
-        int cellsPerArrow = 3,
-      }) {
+    int level,
+    LevelGrid grid, {
+    int cellsPerArrow = 3,
+  }) {
     final byLevel = arrowCountForLevel(level);
     final byGrid = grid.cellCount ~/ math.max(1, cellsPerArrow);
 
@@ -603,7 +605,6 @@ class LevelDesigns {
     return side.clamp(_minSide, _maxSide).toInt();
   }
 
-
   /// Generates a silhouette mathematically from the level number.
   /// No manually authored level list or per-level shape selection is used.
   static ShapeFn _generatedShape(int level) {
@@ -629,7 +630,8 @@ class LevelDesigns {
       if (radius > 1.12) return false;
 
       final angle = math.atan2(y, x) + rotation;
-      final boundary = 0.78 +
+      final boundary =
+          0.78 +
           math.sin(angle * lobes + phaseA) * amplitudeA +
           math.sin(angle * frequencyA + phaseB) * amplitudeB +
           math.cos(angle * frequencyB + phaseC) * amplitudeC +

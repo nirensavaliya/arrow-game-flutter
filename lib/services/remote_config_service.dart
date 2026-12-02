@@ -90,9 +90,9 @@ class RemoteConfigService {
     'test_native_id_ios': '',
     // Show one native ad after every N Level. 0 = never.
     'native_every_levels': '',
+
     // ==================== FORCE UPDATE ====================
     // All empty on purpose. Set the real values in Firebase Console.
-
     'force_update_enabled': '',
     'min_version_android': '',
     'min_version_ios': '',
@@ -102,6 +102,18 @@ class RemoteConfigService {
     // ==================== Restarts ====================
     'initial_restarts': 5,
     'restarts_per_ad': 5,
+
+    // ==================== Rewarded: per-feature switches ====================
+    // Only matter when ads_enabled AND rewarded_enabled are true.
+    // false = that feature is free/unlimited and shows no ad.
+    'rewarded_hint_enabled': '',
+    'rewarded_restart_enabled': '',
+    'rewarded_bonus_enabled': '', // NEW: x1.2 / x1.5 coin bonus after win
+    'rewarded_continue_enabled': '', // NEW: Watch Ad & Continue
+    // ==================== PLACEMENT AD SWITCHES ====================
+    'splash_ad_enabled': '',
+    'onboarding_ad_enabled': '',
+    'level_complete_ad_enabled': '',
 
     // ==================== Hints / Ads ====================
     'initial_hints': 0,
@@ -126,11 +138,10 @@ class RemoteConfigService {
     'ad_continue_time_fraction': 0.5,
 
     // ==================== Master Arrow ====================
-// master_every_levels: a master arrow appears every N levels. 0 = disabled.
+    // master_every_levels: a master arrow appears every N levels. 0 = disabled.
     'master_every_levels': 5,
     'master_bonus_min': 4,
     'master_bonus_max': 5,
-
   };
 
   Future<void> initialize() async {
@@ -142,7 +153,6 @@ class RemoteConfigService {
         minimumFetchInterval: const Duration(seconds: 2),
       ),
     );
-
 
     try {
       final info = await PackageInfo.fromPlatform();
@@ -186,7 +196,7 @@ class RemoteConfigService {
       ? _string('ads_max_version_ios')
       : _string('ads_max_version_android');
 
-  /// Returns <0 if a<b, 0 if equal, >0 if a>b.
+  // Returns <0 if a<b, 0 if equal, >0 if a>b.
   int _compareVersions(String a, String b) {
     final pa = a.split('.').map((e) => int.tryParse(e.trim()) ?? 0).toList();
     final pb = b.split('.').map((e) => int.tryParse(e.trim()) ?? 0).toList();
@@ -211,64 +221,75 @@ class RemoteConfigService {
 
   // ==================== AD CONTROL ====================
 
-  /// Master switch: if false, NO ads are shown anywhere in the app.
-  /// Master switch + version range.
-  bool get adsEnabled =>
-      _bool('ads_enabled') && adsAllowedForCurrentVersion;
+  // Master switch: if false, NO ads are shown anywhere in the app.
+  // Master switch + version range.
+  bool get adsEnabled => _bool('ads_enabled') && adsAllowedForCurrentVersion;
 
-  /// Interstitial switch (also requires adsEnabled).
+  // Interstitial switch (also requires adsEnabled).
   bool get interstitialEnabled => _bool('interstitial_enabled');
 
-  /// Rewarded switch (also requires adsEnabled).
+  // Rewarded switch (also requires adsEnabled).
   bool get rewardedEnabled => _bool('rewarded_enabled');
 
-
-  /// Banner switch (also requires adsEnabled).
+  // Banner switch (also requires adsEnabled).
   bool get bannerEnabled => _bool('banner_enabled');
 
   // Real ad unit IDs from Remote Config.
   String get interstitialIdAndroid => _string('interstitial_id_android');
+
   String get interstitialIdIos => _string('interstitial_id_ios');
+
   String get rewardedIdAndroid => _string('rewarded_id_android');
+
   String get rewardedIdIos => _string('rewarded_id_ios');
+
   String get bannerIdAndroid => _string('banner_id_android');
+
   String get bannerIdIos => _string('banner_id_ios');
 
   // Rewarded - Timed Challenge + Speed Run
   String get rewardedTimerIdAndroid => _string('rewarded_timer_id_android');
+
   String get rewardedTimerIdIos => _string('rewarded_timer_id_ios');
+
   String get testRewardedTimerIdAndroid =>
       _string('test_rewarded_timer_id_android');
+
   String get testRewardedTimerIdIos => _string('test_rewarded_timer_id_ios');
 
   // Rewarded - coin bonus (x1.2 / x1.5) after a win
   String get rewardedBonusIdAndroid => _string('rewarded_bonus_id_android');
+
   String get rewardedBonusIdIos => _string('rewarded_bonus_id_ios');
+
   String get testRewardedBonusIdAndroid =>
       _string('test_rewarded_bonus_id_android');
+
   String get testRewardedBonusIdIos => _string('test_rewarded_bonus_id_ios');
 
   // Test ad unit IDs from Remote Config.
   String get testInterstitialIdAndroid =>
       _string('test_interstitial_id_android');
 
-  String get testInterstitialIdIos =>
-      _string('test_interstitial_id_ios');
+  String get testInterstitialIdIos => _string('test_interstitial_id_ios');
 
-  String get testRewardedIdAndroid =>
-      _string('test_rewarded_id_android');
+  String get testRewardedIdAndroid => _string('test_rewarded_id_android');
 
-  String get testRewardedIdIos =>
-      _string('test_rewarded_id_ios');
+  String get testRewardedIdIos => _string('test_rewarded_id_ios');
+
   String get testBannerIdAndroid => _string('test_banner_id_android');
+
   String get testBannerIdIos => _string('test_banner_id_ios');
 
-  /// App open switch (also requires adsEnabled).
+  // App open switch (also requires adsEnabled).
   bool get appOpenEnabled => _bool('appopenads_enabled');
 
   String get appOpenIdAndroid => _string('appopenads_id_android');
+
   String get appOpenIdIos => _string('appopenads_id_ios');
+
   String get testAppOpenIdAndroid => _string('test_appopenads_id_android');
+
   String get testAppOpenIdIos => _string('test_appopenads_id_ios');
 
   int get appOpenMinBackgroundSeconds =>
@@ -278,43 +299,51 @@ class RemoteConfigService {
       _int('appopenads_cooldown_seconds').clamp(0, 3600).toInt();
 
   // ==================== Native ads ====================
-
-  /// Native switch (also requires adsEnabled).
+  // Native switch (also requires adsEnabled).
   bool get nativeEnabled => _bool('native_enabled');
 
   String get nativeIdAndroid => _string('native_id_android');
+
   String get nativeIdIos => _string('native_id_ios');
+
   String get testNativeIdAndroid => _string('test_native_id_android');
+
   String get testNativeIdIos => _string('test_native_id_ios');
 
   int get nativeEveryLevel =>
-      _int('native_every_levels').clamp(0, 12).toInt();
+      _int('native_every_levels').clamp(0, 1000).toInt();
 
   // ==================== Force Update ====================
 
   bool get forceUpdateEnabled => _bool('force_update_enabled');
 
   String get minVersionAndroid => _string('min_version_android');
+
   String get minVersionIos => _string('min_version_ios');
 
   String get updateUrlAndroid => _string('update_url_android');
+
   String get updateUrlIos => _string('update_url_ios');
 
   // ==================== Restarts ====================
 
-  /// Restarts a new player starts with.
-  int get initialRestarts =>
-      _int('initial_restarts').clamp(0, 999).toInt();
+  // Restarts a new player starts with.
+  int get initialRestarts => _int('initial_restarts').clamp(0, 999).toInt();
 
-  /// Restarts granted after watching a rewarded ad.
-  int get restartsPerAd =>
-      _int('restarts_per_ad').clamp(0, 999).toInt();
+  // Rewarded ads for restarts (also requires adsEnabled + rewardedEnabled).
+  bool get rewardedRestartEnabled => _bool('rewarded_restart_enabled');
+
+  // Restarts granted after watching a rewarded ad.
+  int get restartsPerAd => _int('restarts_per_ad').clamp(0, 999).toInt();
 
   // ==================== Hints / Ads ====================
 
   int get initialHints => _int('initial_hints');
 
   int get hintsPerAd => _int('hints_per_ad');
+
+  // Rewarded ads for hints (also requires adsEnabled + rewardedEnabled).
+  bool get rewardedHintEnabled => _bool('rewarded_hint_enabled');
 
   int get interstitialEveryLevels => _int('interstitial_every_levels');
 
@@ -345,6 +374,12 @@ class RemoteConfigService {
   double get adContinueTimeFraction =>
       _double('ad_continue_time_fraction').clamp(0.05, 1.0).toDouble();
 
+  // Rewarded ads for the post-win coin bonus (also requires adsEnabled + rewardedEnabled).
+  bool get rewardedBonusEnabled => _bool('rewarded_bonus_enabled');
+
+  // Rewarded ads for "Watch Ad & Continue" (also requires adsEnabled + rewardedEnabled).
+  bool get rewardedContinueEnabled => _bool('rewarded_continue_enabled');
+
   Future<bool> fetchAndActivate() => _remoteConfig.fetchAndActivate();
 
   // ==================== Master Arrow ====================
@@ -354,8 +389,7 @@ class RemoteConfigService {
       _int('master_every_levels').clamp(0, 999).toInt();
 
   /// Minimum number of extra arrows a master arrow clears.
-  int get masterBonusMin =>
-      _int('master_bonus_min').clamp(1, 50).toInt();
+  int get masterBonusMin => _int('master_bonus_min').clamp(1, 50).toInt();
 
   /// Maximum number of extra arrows a master arrow clears.
   /// Never lower than the minimum, even if Remote Config is set wrong.
@@ -363,4 +397,11 @@ class RemoteConfigService {
     final max = _int('master_bonus_max').clamp(1, 50).toInt();
     return max < masterBonusMin ? masterBonusMin : max;
   }
+
+  // Per-placement interstitial switches (also require adsEnabled + interstitialEnabled).
+  bool get splashAdEnabled => _bool('splash_ad_enabled');
+
+  bool get onboardingAdEnabled => _bool('onboarding_ad_enabled');
+
+  bool get levelCompleteAdEnabled => _bool('level_complete_ad_enabled');
 }
