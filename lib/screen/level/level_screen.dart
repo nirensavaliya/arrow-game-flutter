@@ -281,7 +281,7 @@ class _LevelScreenState extends State<LevelScreen>
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 15, 0, 0),
+              padding: const EdgeInsets.fromLTRB(0, 5, 0, 0),
               child: Column(
                 children: [
                   FadeTransition(opacity: _headerFade, child: _topBar()),
@@ -510,7 +510,7 @@ class _LevelScreenState extends State<LevelScreen>
           ),
           boxShadow: [
             BoxShadow(
-              color: _modeColor.withValues(alpha: _isDark ? 0.38 : 0.30),
+              color: _modeColor.withValues(alpha: _isDark ? 0.25 : 0.25),
               blurRadius: 30,
               offset: const Offset(0, 14),
             ),
@@ -644,34 +644,56 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
+
   Widget _summaryChip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 11,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.20),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white.withValues(alpha: 0.20),
+        borderRadius: BorderRadius.circular(13),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: Colors.white.withValues(alpha: 0.20),
           width: 0.8,
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: Colors.white),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
+          Container(
+            width: 23,
+            height: 23,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(
+              icon,
+              size: 14,
               color: Colors.white,
-              fontSize: _fs(AppFontSize.xs), // 10.5
-              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: _fs(AppFontSize.xs),
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.1,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
 
   // ───────────────────────── Level list ─────────────────────────
 
@@ -844,7 +866,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Level tile ─────────────────────────
-
   Widget _levelTile(int level, int unlocked) {
     final isUnlocked = level <= unlocked;
     final isCompleted = level < unlocked;
@@ -858,28 +879,27 @@ class _LevelScreenState extends State<LevelScreen>
 
     if (isCurrent) {
       decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_modeColor, _modeDeep],
         ),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.45),
-          width: 1.3,
+          color: Colors.white.withValues(alpha: 0.25),
         ),
       );
     } else if (isCompleted) {
       decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         color: _surface,
         border: Border.all(
-          color: _success.withValues(alpha: _isDark ? 0.30 : 0.28),
+          color: _success.withValues(alpha: _isDark ? 0.10 : 0.28),
         ),
       );
     } else {
       decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         color: _locked,
         border: Border.all(color: _hairline),
       );
@@ -905,8 +925,8 @@ class _LevelScreenState extends State<LevelScreen>
                       child: isCurrent
                           ? Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
+                                horizontal: 8,
+                                vertical: 4,
                               ),
                               decoration: BoxDecoration(
                                 color: Colors.black.withValues(alpha: 0.22),
@@ -1019,7 +1039,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Stars ─────────────────────────
-
   Widget _stars(int earned, {bool onGradient = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,

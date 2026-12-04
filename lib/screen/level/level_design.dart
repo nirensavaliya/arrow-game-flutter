@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:arrow/screen/level/shape_library.dart';
+
 // =============================================================================
 // LEVEL GRID
 // =============================================================================
@@ -13,10 +15,10 @@ class LevelGrid {
 
   bool contains(int x, int y) =>
       x >= 0 &&
-      x < cols &&
-      y >= 0 &&
-      y < rows &&
-      allowed.contains(y * cols + x);
+          x < cols &&
+          y >= 0 &&
+          y < rows &&
+          allowed.contains(y * cols + x);
 
   int get cellCount => allowed.length;
 }
@@ -49,16 +51,16 @@ class LevelDesign {
   final bool _crisp;
 
   const LevelDesign._(
-    this.name,
-    this.category,
-    this.preferredLongSide,
-    this._shape,
-    this._minX,
-    this._maxX,
-    this._minY,
-    this._maxY,
-    this._crisp,
-  );
+      this.name,
+      this.category,
+      this.preferredLongSide,
+      this._shape,
+      this._minX,
+      this._maxX,
+      this._minY,
+      this._maxY,
+      this._crisp,
+      );
 
   /// Builds a design from a shape function.
   ///
@@ -69,15 +71,15 @@ class LevelDesign {
   /// with about [targetCells] playable cells. The result is limited to
   /// [minSide]..[maxSide].
   factory LevelDesign.shape(
-    String name,
-    String category,
-    ShapeFn shape, {
-    int preferredLongSide = 24,
-    double extent = 1.3,
-    int? targetCells,
-    int minSide = 6,
-    int maxSide = 66,
-  }) {
+      String name,
+      String category,
+      ShapeFn shape, {
+        int preferredLongSide = 24,
+        double extent = 1.3,
+        int? targetCells,
+        int minSide = 6,
+        int maxSide = 66,
+      }) {
     const samples = 180;
     final step = extent * 2 / samples;
 
@@ -109,7 +111,7 @@ class LevelDesign {
         name,
         category,
         1,
-        (_, _) => false,
+            (_, _) => false,
         0,
         1,
         0,
@@ -150,11 +152,11 @@ class LevelDesign {
   }
 
   factory LevelDesign.rows(
-    String name,
-    String category,
-    List<String> rows, {
-    int? preferredLongSide,
-  }) {
+      String name,
+      String category,
+      List<String> rows, {
+        int? preferredLongSide,
+      }) {
     var minX = 1 << 30;
     var maxX = -1;
     var minY = 1 << 30;
@@ -176,7 +178,7 @@ class LevelDesign {
         name,
         category,
         1,
-        (_, _) => false,
+            (_, _) => false,
         0,
         1,
         0,
@@ -192,7 +194,7 @@ class LevelDesign {
       name,
       category,
       preferredLongSide ?? math.max(width, height),
-      (x, y) {
+          (x, y) {
         final ix = x.floor();
         final iy = y.floor();
 
@@ -216,7 +218,7 @@ class LevelDesign {
 
     final width = source.fold<int>(
       0,
-      (value, line) => math.max(value, line.length),
+          (value, line) => math.max(value, line.length),
     );
 
     final result = <String>[];
@@ -257,7 +259,7 @@ class LevelDesign {
     name,
     category,
     preferredLongSide,
-    (x, y) => _shape(-x, y),
+        (x, y) => _shape(-x, y),
     -_maxX,
     -_minX,
     _minY,
@@ -269,7 +271,7 @@ class LevelDesign {
     name,
     category,
     preferredLongSide,
-    (x, y) => _shape(x, y) && !hole(x, y),
+        (x, y) => _shape(x, y) && !hole(x, y),
     _minX,
     _maxX,
     _minY,
@@ -282,9 +284,9 @@ class LevelDesign {
 
     return List.generate(
       grid.rows,
-      (y) => List.generate(
+          (y) => List.generate(
         grid.cols,
-        (x) => grid.contains(x, y) ? '#' : '.',
+            (x) => grid.contains(x, y) ? '#' : '.',
       ).join(),
     );
   }
@@ -416,7 +418,7 @@ class LevelDesign {
     if (components.isNotEmpty) {
       final largestSize = components.fold<int>(
         0,
-        (largest, component) => math.max(largest, component.length),
+            (largest, component) => math.max(largest, component.length),
       );
 
       final minimumComponentSize = math.max(2, (largestSize * 0.025).ceil());
@@ -429,7 +431,7 @@ class LevelDesign {
 
       if (allowed.isEmpty) {
         final largest = components.reduce(
-          (a, b) => a.length >= b.length ? a : b,
+              (a, b) => a.length >= b.length ? a : b,
         );
 
         allowed.addAll(largest);
@@ -515,7 +517,7 @@ class LevelDesign {
 
 class LevelDesigns {
   static const int totalLevels =
-      1000000000; // Practical unlimited-level ceiling.
+  1000000000; // Practical unlimited-level ceiling.
 
   // Keep the existing difficulty multiplier.
   static const double difficultyBoost = 1.25;
@@ -555,10 +557,10 @@ class LevelDesigns {
   }
 
   static int safeArrowCount(
-    int level,
-    LevelGrid grid, {
-    int cellsPerArrow = 3,
-  }) {
+      int level,
+      LevelGrid grid, {
+        int cellsPerArrow = 3,
+      }) {
     final byLevel = arrowCountForLevel(level);
     final byGrid = grid.cellCount ~/ math.max(1, cellsPerArrow);
 
@@ -607,60 +609,60 @@ class LevelDesigns {
 
   /// Generates a silhouette mathematically from the level number.
   /// No manually authored level list or per-level shape selection is used.
-  static ShapeFn _generatedShape(int level) {
-    final rng = math.Random(level * 104729 + 7919);
-    final lobes = 4 + rng.nextInt(7);
-    final frequencyA = 2 + rng.nextInt(5);
-    final frequencyB = 3 + rng.nextInt(7);
-    final frequencyC = 5 + rng.nextInt(8);
-    final phaseA = rng.nextDouble() * math.pi * 2;
-    final phaseB = rng.nextDouble() * math.pi * 2;
-    final phaseC = rng.nextDouble() * math.pi * 2;
-    final amplitudeA = 0.04 + rng.nextDouble() * 0.12;
-    final amplitudeB = 0.025 + rng.nextDouble() * 0.075;
-    final amplitudeC = 0.01 + rng.nextDouble() * 0.045;
-    final rotation = rng.nextDouble() * math.pi * 2;
-    final innerCut = level < 8 ? 0.0 : rng.nextDouble() * 0.16;
-    final holeCount = level < 18 ? 0 : rng.nextInt(4);
-    final holePhase = rng.nextDouble() * math.pi * 2;
-    final holeSize = 0.035 + rng.nextDouble() * 0.055;
-
-    return (double x, double y) {
-      final radius = math.sqrt(x * x + y * y);
-      if (radius > 1.12) return false;
-
-      final angle = math.atan2(y, x) + rotation;
-      final boundary =
-          0.78 +
-          math.sin(angle * lobes + phaseA) * amplitudeA +
-          math.sin(angle * frequencyA + phaseB) * amplitudeB +
-          math.cos(angle * frequencyB + phaseC) * amplitudeC +
-          math.sin(angle * frequencyC + phaseA) * 0.025;
-
-      if (radius > boundary) return false;
-      if (innerCut > 0 && radius < innerCut) return false;
-
-      if (holeCount > 0) {
-        for (var i = 0; i < holeCount; i++) {
-          final a = holePhase + (math.pi * 2 * i / holeCount);
-          final dx = x - math.cos(a) * 0.43;
-          final dy = y - math.sin(a) * 0.43;
-          if (dx * dx + dy * dy < holeSize * holeSize) return false;
-        }
-      }
-      return true;
-    };
-  }
+  // static ShapeFn _generatedShape(int level) {
+  //   final rng = math.Random(level * 104729 + 7919);
+  //   final lobes = 4 + rng.nextInt(7);
+  //   final frequencyA = 2 + rng.nextInt(5);
+  //   final frequencyB = 3 + rng.nextInt(7);
+  //   final frequencyC = 5 + rng.nextInt(8);
+  //   final phaseA = rng.nextDouble() * math.pi * 2;
+  //   final phaseB = rng.nextDouble() * math.pi * 2;
+  //   final phaseC = rng.nextDouble() * math.pi * 2;
+  //   final amplitudeA = 0.04 + rng.nextDouble() * 0.12;
+  //   final amplitudeB = 0.025 + rng.nextDouble() * 0.075;
+  //   final amplitudeC = 0.01 + rng.nextDouble() * 0.045;
+  //   final rotation = rng.nextDouble() * math.pi * 2;
+  //   final innerCut = level < 8 ? 0.0 : rng.nextDouble() * 0.16;
+  //   final holeCount = level < 18 ? 0 : rng.nextInt(4);
+  //   final holePhase = rng.nextDouble() * math.pi * 2;
+  //   final holeSize = 0.035 + rng.nextDouble() * 0.055;
+  //
+  //   return (double x, double y) {
+  //     final radius = math.sqrt(x * x + y * y);
+  //     if (radius > 1.12) return false;
+  //
+  //     final angle = math.atan2(y, x) + rotation;
+  //     final boundary =
+  //         0.78 +
+  //             math.sin(angle * lobes + phaseA) * amplitudeA +
+  //             math.sin(angle * frequencyA + phaseB) * amplitudeB +
+  //             math.cos(angle * frequencyB + phaseC) * amplitudeC +
+  //             math.sin(angle * frequencyC + phaseA) * 0.025;
+  //
+  //     if (radius > boundary) return false;
+  //     if (innerCut > 0 && radius < innerCut) return false;
+  //
+  //     if (holeCount > 0) {
+  //       for (var i = 0; i < holeCount; i++) {
+  //         final a = holePhase + (math.pi * 2 * i / holeCount);
+  //         final dx = x - math.cos(a) * 0.43;
+  //         final dy = y - math.sin(a) * 0.43;
+  //         if (dx * dx + dy * dy < holeSize * holeSize) return false;
+  //       }
+  //     }
+  //     return true;
+  //   };
+  // }
 
   static LevelDesign forLevel(int level) {
     final l = math.max(1, level).toInt();
-    const name = 'Generated Puzzle';
+    final entry = ShapeLibrary.forLevel(l); // name, category, shape
 
     return LevelDesign.shape(
-      name,
-      'Generated',
-      _generatedShape(l),
-      preferredLongSide: longSideForLevel(l, name),
+      entry.name,
+      entry.category,
+      entry.shape,
+      preferredLongSide: longSideForLevel(l, entry.name),
       targetCells: targetCellsForLevel(l),
       minSide: _minSide,
       maxSide: _maxSide,

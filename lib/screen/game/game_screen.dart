@@ -18,6 +18,7 @@ import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/remote_config_service.dart';
 import '../../services/vibration_service.dart';
+
 // import '../level/level_design.dart';
 import '../result/result_dialog.dart';
 
@@ -57,11 +58,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _isDark ? _darkTextSecondary : _lightTextSecondary;
 
   Color get _hairline => _isDark
-      ? Colors.white.withValues(alpha: 0.08)
+      ? Colors.white.withValues(alpha: 0.05)
       : Colors.black.withValues(alpha: 0.07);
 
   // Surface used for chips / bars (same as intro "glass").
-  Color get _glass => _surface.withValues(alpha: _isDark ? 0.75 : 0.95);
+  Color get _glass => _surface.withValues(alpha: _isDark ? 0.40 : 0.60);
 
   Color get _glassBorder => _hairline;
 
@@ -103,6 +104,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   late final Animation<double> _bottomAnim;
   late final AnimationController _hintController;
   Worker? _hintWorker;
+
   // Showcase keys
   final GlobalKey _kRestart = GlobalKey();
   final GlobalKey _kStatus = GlobalKey();
@@ -111,7 +113,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   final GlobalKey _kZoom = GlobalKey();
 
   bool _pausedByShowcase = false;
-
 
   late final AnimationController _shakeController;
   late final AnimationController _drawController;
@@ -160,7 +161,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // Zoom
   static const double _minZoom = 1.0;
-  static const double _maxZoom = 3.0;
+  static const double _maxZoom = 4.0;
 
   final TransformationController _tc = TransformationController();
   late final AnimationController _zoomController;
@@ -1000,7 +1001,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
       if (mounted) {
         _playEntrance();
-        _maybeStartShowcase(c);   // <-- add this
+        _maybeStartShowcase(c); // <-- add this
       }
     });
   }
@@ -1025,7 +1026,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     ShowcaseView.get().unregister();
     super.dispose();
   }
+
   double _fs(double size) => AppFontSize.s(context, size);
+
   // ---------------------------------------------------------------------------
   // BUILD
   // ---------------------------------------------------------------------------
@@ -1042,7 +1045,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           Positioned.fill(child: RepaintBoundary(child: _buildBackground())),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(0,15,0,0),
+            padding: const EdgeInsets.fromLTRB(0, 15, 0, 0),
             child: Column(
               children: [
                 _enter(_topAnim, _topBar(c), dy: -14),
@@ -1060,7 +1063,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                               k: _kStatus,
                               radius: 24,
                               title: 'Your progress',
-                              desc: 'See how many arrows are left, plus your hearts or timer.',
+                              desc:
+                                  'See how many arrows are left, plus your hearts or timer.',
                               child: _statusCard(c),
                             ),
                             dy: -10,
@@ -1082,14 +1086,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                           const SizedBox(height: 5),
                           _enter(_bottomAnim, _dock(c), dy: 20),
                           const SizedBox(height: 5),
-
                         ],
                       ),
                     ),
                   ),
                 ),
-
-
               ],
             ),
           ),
@@ -1399,7 +1400,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             : '$coins',
                         style: TextStyle(
                           color: _textPrimary,
-                          fontSize:  _fs(13.5),
+                          fontSize: _fs(13.5),
                           letterSpacing: -0.2,
                           fontWeight: FontWeight.w900,
                           fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -1471,7 +1472,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       margin: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        color: Color.lerp(_surface, _modeColor, _isDark ? 0.08 : 0.04),
+        color: Color.lerp(_surface, _modeColor, _isDark ? 0.06 : 0.04),
         border: Border.all(
           color: _modeColor.withValues(alpha: _isDark ? 0.10 : 0.05),
           width: 0.6,
@@ -1516,11 +1517,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                         colors: [_modeColor, _modeDeep],
                       ),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.28),
+                        color: Colors.white.withValues(alpha: 0.15),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: _modeColor.withValues(alpha: 0.35),
+                          color: _modeColor.withValues(alpha: 0.20),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -1597,6 +1598,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                           : Icons.pause_rounded,
                       color: _modeColor,
                       glass: _glass,
+                      iconSize: 24,
                       border: _glassBorder,
                       size: 40,
                       onTap: () {
@@ -1616,11 +1618,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   Widget _heartsChip(GameController c) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: _red.withValues(alpha: _isDark ? 0.12 : 0.08),
+        color: _red.withValues(alpha: _isDark ? 0.12 : 0.10),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _red.withValues(alpha: 0.05)),
+        border: Border.all(color: _red.withValues(alpha: 0.03)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1631,7 +1633,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 140),
                 curve: Curves.easeOutBack,
-                scale: i < c.lives.value ? 1.0 : 0.8,
+                scale: i < c.lives.value ? 1.1 : 0.9,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 140),
                   transitionBuilder: (ch, a) =>
@@ -1643,7 +1645,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     key: ValueKey(i < c.lives.value),
                     color: i < c.lives.value
                         ? _red
-                        : _textSecondary.withValues(alpha: 0.35),
+                        : _textSecondary.withValues(alpha: 0.40),
                     size: 24,
                   ),
                 ),
@@ -1662,44 +1664,57 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final minutes = (left ~/ 60).toString().padLeft(2, '0');
     final seconds = (left % 60).toString().padLeft(2, '0');
 
-    return AnimatedScale(
-      duration: const Duration(milliseconds: 250),
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: urgent ? 1 : 0),
+      duration: const Duration(milliseconds: 350),
       curve: Curves.easeInOut,
-      scale: urgent && left.isOdd ? 1.1 : 1.0,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: _isDark ? 0.16 : 0.12),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.05)),
-          boxShadow: urgent
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.35),
-                    blurRadius: 14,
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.schedule_rounded, color: color, size: 18),
-            const SizedBox(width: 5),
-            Text(
-              '$minutes:$seconds',
-              style: TextStyle(
-                color: color,
-                fontSize: 14.5,
-                letterSpacing: -0.2,
-                fontWeight: FontWeight.w900,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
+      builder: (context, urgency, child) {
+        return AnimatedScale(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeInOut,
+          scale: 1.0 + (urgent && left.isOdd ? 0.060 : 0.0),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeInOut,
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(
+              color: color.withValues(
+                alpha: (_isDark ? 0.12 : 0.08) + (0.08 * urgency),
               ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: color.withValues(alpha: 0.03 + (0.10 * urgency)),
+              ),
+              boxShadow: urgent
+                  ? [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.10 + (0.10 * urgency)),
+                        blurRadius: 10 + (6 * urgency),
+                        spreadRadius: 1 * urgency,
+                      ),
+                    ]
+                  : null,
             ),
-          ],
-        ),
-      ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.timer, color: color, size: 24),
+                const SizedBox(width: 3),
+                Text(
+                  '$minutes:$seconds',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 14.5,
+                    letterSpacing: -0.2,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -1904,7 +1919,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               child: _DockButton(
                 icon: Icons.lightbulb_rounded,
                 color: const Color(0xFFFFB300),
-                badge: c.hintsFree ? null : (remaining > 0 ? '$remaining' : 'AD'),
+                badge: c.hintsFree
+                    ? null
+                    : (remaining > 0 ? '$remaining' : 'AD'),
                 badgeColor: remaining > 0 ? _modeColor : _red,
                 onTap: () => _onHint(c),
               ),
@@ -1931,7 +1948,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             _sc(
               k: _kZoom,
               position: TooltipPosition.top,
-              last: true,            // <-- add this
+              last: true,
+              // <-- add this
               title: 'Zoom',
               desc: 'Zoom in or out on big boards.',
               child: Row(
@@ -2872,7 +2890,7 @@ class _GlassIconButtonState extends State<_GlassIconButton> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final badgeTextColor = widget.badgeColor.computeLuminance() > 0.5
+    final badgeTextColor = widget.badgeColor.computeLuminance() > 0.7
         ? Colors.black
         : Colors.white;
     return GestureDetector(
@@ -2918,18 +2936,18 @@ class _GlassIconButtonState extends State<_GlassIconButton> {
             ),
             if (widget.badge != null)
               Positioned(
-                top: -3,
-                right: -3,
+                top: -7,
+                right: -7,
                 child: Container(
                   constraints: const BoxConstraints(
-                    minWidth: 20,
-                    minHeight: 20,
+                    minWidth: 22,
+                    minHeight: 22,
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: widget.badgeColor,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: Theme.of(context).colorScheme.surface,
                       width: isDark ? 1.2 : 1.2,
@@ -2939,7 +2957,7 @@ class _GlassIconButtonState extends State<_GlassIconButton> {
                     widget.badge!,
                     style: TextStyle(
                       color: badgeTextColor,
-                      fontSize: AppFontSize.s(context, 9),
+                      fontSize: AppFontSize.s(context, 10),
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -3051,7 +3069,7 @@ class _DockButtonState extends State<_DockButton> {
                     decoration: BoxDecoration(
                       color: widget.badgeColor,
                       shape: BoxShape.rectangle,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: Theme.of(context).colorScheme.surface,
                         width: isDark ? 1.2 : 1.2,
