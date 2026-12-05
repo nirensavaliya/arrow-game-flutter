@@ -26,59 +26,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<_OnboardingData> onboardingPages = [
     _OnboardingData(
-      title: 'Think Before\nYou Escape.',
-      subtitle:
-          'Study every arrow, find the right direction, '
-          'and clear the board with smart moves.',
-      label: 'SMART PUZZLES',
+      titleKey: 'onb1_title',
+      subtitleKey: 'onb1_subtitle',
+      labelKey: 'onb1_label',
       icon: Icons.grid_view_rounded,
       color: const Color(0xFF8175FF),
-      badge: 'BRAIN POWER',
+      badgeKey: 'onb1_badge',
       secondaryIcon: Icons.psychology_rounded,
-      featureTitle: 'Every move matters',
-      featureDescription: 'Plan your path before tapping.',
-      highlights: [
-        'Unique puzzle layouts',
-        'Strategic arrow movement',
-        'Brain-training challenges',
-      ],
+      featureTitleKey: 'onb1_feature_title',
+      featureDescriptionKey: 'onb1_feature_desc',
+      highlightKeys: ['onb1_h1', 'onb1_h2', 'onb1_h3'],
       showGlow: true,
     ),
     _OnboardingData(
-      title: 'Race Against\nThe Clock.',
-      subtitle:
-          'Beat the timer, make quick decisions, '
-          'and prove your puzzle-solving speed.',
-      label: 'TIME CHALLENGE',
+      titleKey: 'onb2_title',
+      subtitleKey: 'onb2_subtitle',
+      labelKey: 'onb2_label',
       icon: Icons.timer_rounded,
       color: const Color(0xFFFFB34F),
-      badge: 'SPEED MODE',
+      badgeKey: 'onb2_badge',
       secondaryIcon: Icons.bolt_rounded,
-      featureTitle: 'Every second counts',
-      featureDescription: 'Think fast and escape before time runs out.',
-      highlights: [
-        'Time-based challenges',
-        'Fast decision making',
-        'Beat your best performance',
-      ],
+      featureTitleKey: 'onb2_feature_title',
+      featureDescriptionKey: 'onb2_feature_desc',
+      highlightKeys: ['onb2_h1', 'onb2_h2', 'onb2_h3'],
     ),
     _OnboardingData(
-      title: 'Master Every\nChallenge.',
-      subtitle:
-          'Unlock new levels, collect rewards, '
-          'and become the ultimate arrow escape master.',
-      label: 'UNLOCK & REWARD',
+      titleKey: 'onb3_title',
+      subtitleKey: 'onb3_subtitle',
+      labelKey: 'onb3_label',
       icon: Icons.emoji_events_rounded,
       color: const Color(0xFF35D68A),
-      badge: 'LEVEL UP',
+      badgeKey: 'onb3_badge',
       secondaryIcon: Icons.workspace_premium_rounded,
-      featureTitle: 'Your journey awaits',
-      featureDescription: 'Complete levels and earn exciting rewards.',
-      highlights: [
-        'Unlock new challenges',
-        'Earn coins and bonuses',
-        'Track your progress',
-      ],
+      featureTitleKey: 'onb3_feature_title',
+      featureDescriptionKey: 'onb3_feature_desc',
+      highlightKeys: ['onb3_h1', 'onb3_h2', 'onb3_h3'],
     ),
   ];
 
@@ -186,7 +168,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         backgroundColor: background,
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 15, 20, 14),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
             child: Column(
               children: [
                 // Header
@@ -272,25 +254,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ) {
     return Row(
       children: [
-        Container(
-          width: 43,
-          height: 43,
-          decoration: BoxDecoration(
-            color: data.color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: data.color.withValues(alpha: 0.20)),
-          ),
-          child: Icon(Icons.arrow_forward_rounded, color: data.color, size: 25),
-        ),
-
-        const SizedBox(width: 12),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Arrow Escape',
+                'app_name'.tr,
                 style: TextStyle(
                   color: textColor,
                   fontSize: _fs(AppFontSize.title - 1),
@@ -299,7 +268,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
               Text(
-                'THINK  •  TRACE  •  ESCAPE',
+                'onb_tagline'.tr,
                 style: TextStyle(
                   color: secondaryColor,
                   fontSize: _fs(AppFontSize.tiny - 0.5),
@@ -321,7 +290,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               border: Border.all(color: secondaryColor.withValues(alpha: 0.13)),
             ),
             child: Text(
-              'SKIP',
+              'skip'.tr.toUpperCase(),
               style: TextStyle(
                 color: secondaryColor,
                 fontSize: _fs(AppFontSize.xs + 0.5),
@@ -514,7 +483,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   Icon(Icons.stars_rounded, size: 14, color: data.color),
                   const SizedBox(width: 5),
                   Text(
-                    data.badge ?? 'GAME FEATURE',
+                    data.badge ?? 'game_feature'.tr,
                     style: TextStyle(
                       color: data.color,
                       fontSize: _fs(AppFontSize.tiny - 0.5), // 9
@@ -643,7 +612,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'WHAT YOU GET',
+          'what_you_get'.tr,
           style: TextStyle(
             color: secondaryColor,
             fontSize: _fs(AppFontSize.xs - 0.5),
@@ -723,7 +692,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         }),
         const SizedBox(width: 10),
         Text(
-          _currentPage == _pages.length - 1 ? 'READY' : 'NEXT',
+          _currentPage == _pages.length - 1 ? 'onb_ready'.tr : 'onb_next'.tr,
           style: TextStyle(
             color: activeColor,
             fontSize: _fs(AppFontSize.xs - 0.5),
@@ -778,7 +747,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      _currentPage == _pages.length - 1 ? "LET'S PLAY" : 'CONTINUE',
+                      _currentPage == _pages.length - 1
+                          ? 'onb_lets_play'.tr
+                          : 'onb_continue'.tr,
                       style: TextStyle(
                         fontSize: _fs(AppFontSize.lg), // 14
                         fontWeight: FontWeight.w900,
@@ -800,30 +771,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 // -----------------------------------------------------------------------------
 
 class _OnboardingData {
-  final String title;
-  final String subtitle;
-  final String label;
+  final String titleKey;
+  final String subtitleKey;
+  final String labelKey;
   final IconData icon;
   final Color color;
 
-  final String? badge;
+  final String? badgeKey;
   final IconData? secondaryIcon;
-  final String? featureTitle;
-  final String? featureDescription;
-  final List<String> highlights;
+  final String? featureTitleKey;
+  final String? featureDescriptionKey;
+  final List<String> highlightKeys;
   final bool showGlow;
 
   const _OnboardingData({
-    required this.title,
-    required this.subtitle,
-    required this.label,
+    required this.titleKey,
+    required this.subtitleKey,
+    required this.labelKey,
     required this.icon,
     required this.color,
-    this.badge,
+    this.badgeKey,
     this.secondaryIcon,
-    this.featureTitle,
-    this.featureDescription,
-    this.highlights = const [],
+    this.featureTitleKey,
+    this.featureDescriptionKey,
+    this.highlightKeys = const [],
     this.showGlow = true,
   });
+
+  String get title => titleKey.tr;
+  String get subtitle => subtitleKey.tr;
+  String get label => labelKey.tr;
+  String? get badge => badgeKey?.tr;
+  String? get featureTitle => featureTitleKey?.tr;
+  String? get featureDescription => featureDescriptionKey?.tr;
+  List<String> get highlights => highlightKeys.map((k) => k.tr).toList();
 }

@@ -58,7 +58,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       _isDark ? _darkTextSecondary : _lightTextSecondary;
 
   Color get _hairline => _isDark
-      ? Colors.white.withValues(alpha: 0.05)
+      ? Colors.white.withValues(alpha: 0.06)
       : Colors.black.withValues(alpha: 0.07);
 
   // Surface used for chips / bars (same as intro "glass").
@@ -332,7 +332,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         if (!last)
           TooltipActionButton(
             type: TooltipDefaultActionType.skip,
-            name: 'Skip',
+            name: 'skip'.tr,
             backgroundColor: _isDark
                 ? Colors.white.withValues(alpha: 0.08)
                 : Colors.black.withValues(alpha: 0.06),
@@ -346,7 +346,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ),
         TooltipActionButton(
           type: TooltipDefaultActionType.next,
-          name: last ? 'Got it' : 'Next',
+          name: last ? 'got_it'.tr : 'next'.tr,
           backgroundColor: _modeColor,
           textStyle: TextStyle(
             color: onMode,
@@ -453,8 +453,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           icon: Icons.flag_rounded,
           emoji: '🚩',
           color: const Color(0xFF1ED6C3),
-          big: 'HALFWAY!',
-          label: '50% CLEARED',
+          big: 'pop_halfway'.tr,
+          label: 'pop_halfway_label'.tr,
         );
         _milestoneUntil = DateTime.now().add(_milestoneTime);
       } else if (doneBefore < 0.8 && doneAfter >= 0.8) {
@@ -462,8 +462,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           icon: Icons.rocket_launch_rounded,
           emoji: '🚀',
           color: _violet,
-          big: 'ALMOST THERE!',
-          label: '$after LEFT',
+          big: 'pop_almost'.tr,
+          label: 'pop_left'.trParams({'count': '$after'}),
         );
         _milestoneUntil = DateTime.now().add(_milestoneTime);
       }
@@ -485,29 +485,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final String title;
 
     if (streak >= 10) {
-      emoji = '🏆';
-      color = const Color(0xFFFFB300);
-      title = 'INCREDIBLE!';
+      emoji = '🏆'; color = const Color(0xFFFFB300); title = 'combo_incredible';
     } else if (streak >= 7) {
-      emoji = '🤩';
-      color = const Color(0xFFFF4DA6);
-      title = 'BRILLIANT!';
+      emoji = '🤩'; color = const Color(0xFFFF4DA6); title = 'combo_brilliant';
     } else if (streak >= 5) {
-      emoji = '🔥';
-      color = const Color(0xFFFF7A1A);
-      title = 'AWESOME!';
+      emoji = '🔥'; color = const Color(0xFFFF7A1A); title = 'combo_awesome';
     } else if (streak >= 4) {
-      emoji = '⚡';
-      color = _violet;
-      title = 'EXCELLENT!';
+      emoji = '⚡'; color = _violet; title = 'combo_excellent';
     } else if (streak >= 3) {
-      emoji = '👍';
-      color = const Color(0xFF1ED6C3);
-      title = 'GREAT!';
+      emoji = '👍'; color = const Color(0xFF1ED6C3); title = 'combo_great';
     } else if (streak >= 2) {
-      emoji = '👍';
-      color = const Color(0xFF1ED6C3);
-      title = 'COOL!';
+      emoji = '👍'; color = const Color(0xFF1ED6C3); title = 'combo_cool';
     } else {
       return;
     }
@@ -624,7 +612,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _showPop(
           icon: Icons.lightbulb_rounded,
           color: const Color(0xFFFFB300),
-          big: 'HINT',
+          big: 'pop_hint'.tr,
           compact: true,
         );
       }
@@ -737,8 +725,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       onUnavailable: () {
         if (!mounted) return;
         Get.snackbar(
-          'Ad not ready',
-          'Please try again in a moment.',
+          'ad_not_ready'.tr,
+          'ad_not_ready_message'.tr,
           snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 3),
         );
@@ -759,8 +747,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     // _onRestartTap
     if (!c.canShowRewardedForRestart) {
       Get.snackbar(
-        'No restarts left',
-        'You have used all your restarts.',
+        'no_restarts_left'.tr,
+        'no_restarts_message'.tr,
         snackPosition: SnackPosition.TOP,
         duration: const Duration(seconds: 2),
       );
@@ -800,8 +788,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         resumeIfNeeded();
         if (!mounted) return;
         Get.snackbar(
-          'Ad not ready',
-          'Please try again in a moment.',
+          'ad_not_ready'.tr,
+          'ad_not_ready_message'.tr,
           snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 3),
         );
@@ -833,8 +821,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         resumeIfNeeded();
         if (!mounted) return;
         Get.snackbar(
-          'Ad not ready',
-          'Please try again in a moment.',
+          'ad_not_ready'.tr,
+          'ad_not_ready_message'.tr,
           snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 3),
         );
@@ -856,8 +844,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       onUnavailable: () {
         if (!mounted) return;
         Get.snackbar(
-          'Ad not ready',
-          'Please try again in a moment.',
+          'ad_not_ready'.tr,
+          'ad_not_ready_message'.tr,
           snackPosition: SnackPosition.TOP,
           duration: const Duration(seconds: 3),
         );
@@ -934,8 +922,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           icon: Icons.auto_awesome_rounded,
           emoji: '👑',
           color: const Color(0xFFFFB300),
-          big: 'MASTER!',
-          label: '+${c.lastMasterBonusCount} BONUS CLEARS',
+          big: 'pop_master'.tr,
+          label: 'pop_bonus_clears'.trParams({'count': '${c.lastMasterBonusCount}'}),
         );
       });
 
@@ -965,8 +953,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               icon: Icons.heart_broken_rounded,
               emoji: '💔',
               color: _red,
-              big: 'OOPS!',
-              label: 'Wrong move',
+              big: 'pop_oops'.tr,
+              label: 'pop_wrong_move'.tr,
               compact: true,
             );
           }
@@ -1039,14 +1027,13 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     return Scaffold(
       backgroundColor: _bg,
-      body: Stack(
-        children: [
-          // Premium ambient background (maze texture + drifting mode glow)
-          Positioned.fill(child: RepaintBoundary(child: _buildBackground())),
-
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 15, 0, 0),
-            child: Column(
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Premium ambient background (maze texture + drifting mode glow)
+            Positioned.fill(child: RepaintBoundary(child: _buildBackground())),
+        
+            Column(
               children: [
                 _enter(_topAnim, _topBar(c), dy: -14),
 
@@ -1062,9 +1049,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             _sc(
                               k: _kStatus,
                               radius: 24,
-                              title: 'Your progress',
-                              desc:
-                                  'See how many arrows are left, plus your hearts or timer.',
+                              title: 'your_progress'.tr,
+                              desc: 'showcase_progress_desc'.tr,
                               child: _statusCard(c),
                             ),
                             dy: -10,
@@ -1093,142 +1079,144 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 ),
               ],
             ),
-          ),
-
-          // Centered action pop (combo / milestone / wrong / hint)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Align(
-                alignment: const Alignment(0, -0.1),
-                child: _pop == null
-                    ? const SizedBox.shrink()
-                    : _ActionToast(
-                        key: ValueKey(_pop!.id),
-                        pop: _pop!,
-                        onDone: () {
-                          if (mounted && _pop != null) {
-                            setState(() => _pop = null);
-                          }
-                        },
-                      ),
-              ),
-            ),
-          ),
-
-          // Combo banner at the top, below the top bar
-          Positioned(
-            top: 132,
-            left: 0,
-            right: 0,
-            child: SafeArea(
+        
+            // Centered action pop (combo / milestone / wrong / hint)
+            Positioned.fill(
               child: IgnorePointer(
                 child: Align(
-                  alignment: Alignment.topCenter,
-                  child: _comboMsg == null
+                  alignment: const Alignment(0, -0.1),
+                  child: _pop == null
                       ? const SizedBox.shrink()
-                      : _ComboBanner(
-                          key: ValueKey(_comboMsg!.id),
-                          msg: _comboMsg!,
+                      : _ActionToast(
+                          key: ValueKey(_pop!.id),
+                          pop: _pop!,
                           onDone: () {
-                            if (mounted && _comboMsg != null) {
-                              setState(() => _comboMsg = null);
+                            if (mounted && _pop != null) {
+                              setState(() => _pop = null);
                             }
                           },
                         ),
                 ),
               ),
             ),
-          ),
-
-          // Coin animation in the center
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Align(
-                alignment: const Alignment(0, 0.05),
-                child: _coinBurst == null
-                    ? const SizedBox.shrink()
-                    : _CoinBurst(
-                        key: ValueKey(_coinBurst!.id),
-                        data: _coinBurst!,
-                        onDone: () {
-                          if (mounted && _coinBurst != null) {
-                            setState(() => _coinBurst = null);
-                          }
-                        },
-                      ),
+        
+            // Combo banner at the top, below the top bar
+            Positioned(
+              top: 132,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                child: IgnorePointer(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: _comboMsg == null
+                        ? const SizedBox.shrink()
+                        : _ComboBanner(
+                            key: ValueKey(_comboMsg!.id),
+                            msg: _comboMsg!,
+                            onDone: () {
+                              if (mounted && _comboMsg != null) {
+                                setState(() => _comboMsg = null);
+                              }
+                            },
+                          ),
+                  ),
+                ),
               ),
             ),
-          ),
-
-          // Result dialog covers the whole screen.
-          Obx(() {
-            final won = c.isWon.value;
-            final over = c.isGameOver.value;
-
-            if (!won && !over) {
-              return const SizedBox.shrink();
-            }
-
-            // Timer mode loses because time has expired.
-            final timeUp = !won && c.timedMode && c.timeLeft.value <= 0;
-
-            // Timer and speed modes end on the wrong-move limit, not on lives.
-            final limitReached =
-                !won && !timeUp && (c.timedMode || _mode == GameMode.speedRun);
-
-            return Positioned.fill(
-              child: ResultDialog(
-                key: ValueKey('$won-$timeUp-$limitReached'),
-                won: won,
-                timeUp: timeUp,
-                limitReached: limitReached,
-                stars: c.resultStars,
-                earnedCoins: c.earnedCoins.value,
-                coinBalance: c.coinBalance.value,
-                title: won
-                    ? 'Level cleared!'
-                    : timeUp
-                    ? "Time's up!"
-                    : limitReached
-                    ? 'Limit reached'
-                    : 'Out of lives',
-
-                message: won
-                    ? 'Nice work. Ready for the next one?'
-                    : timeUp
-                    ? 'The timer ran out before you finished. Try again!'
-                    : limitReached
-                    ? 'You made ${c.modeConfig.maxWrongClicks} wrong moves. Try again!'
-                    : 'That was your last heart. Try again from the start.',
-
-                primaryLabel: won ? 'Next level' : 'Try again',
-                secondaryLabel: won ? 'Play again' : 'Start over',
-
-                onPrimary: () {
-                  if (won) {
-                    _goNextLevel(c);
-                  } else {
-                    _restartLevel(c);
-                  }
-                },
-
-                onSecondary: () => _restartLevel(c),
-                onHome: () => Get.until((route) => route.isFirst),
-
-                // Show the rewarded-ad button only after all hearts are lost
-                // AND the continue switch is on.
-                onWatchAd: !won && c.canShowRewardedForContinue
-                    ? () => _watchRewardedAd(c)
-                    : null,
-
-                bonusClaimed: c.bonusClaimed.value,
-                onWatchAdBonus: won && c.canShowRewardedForBonus
-                    ? (m) => _watchAdForBonus(c, m)
-                    : null,
+        
+            // Coin animation in the center
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Align(
+                  alignment: const Alignment(0, 0.05),
+                  child: _coinBurst == null
+                      ? const SizedBox.shrink()
+                      : _CoinBurst(
+                          key: ValueKey(_coinBurst!.id),
+                          data: _coinBurst!,
+                          onDone: () {
+                            if (mounted && _coinBurst != null) {
+                              setState(() => _coinBurst = null);
+                            }
+                          },
+                        ),
+                ),
               ),
-            );
-          }),
-        ],
+            ),
+        
+            // Result dialog covers the whole screen.
+            Obx(() {
+              final won = c.isWon.value;
+              final over = c.isGameOver.value;
+        
+              if (!won && !over) {
+                return const SizedBox.shrink();
+              }
+        
+              // Timer mode loses because time has expired.
+              final timeUp = !won && c.timedMode && c.timeLeft.value <= 0;
+        
+              // Timer and speed modes end on the wrong-move limit, not on lives.
+              final limitReached =
+                  !won && !timeUp && (c.timedMode || _mode == GameMode.speedRun);
+        
+              return Positioned.fill(
+                child: ResultDialog(
+                  key: ValueKey('$won-$timeUp-$limitReached'),
+                  won: won,
+                  timeUp: timeUp,
+                  limitReached: limitReached,
+                  stars: c.resultStars,
+                  earnedCoins: c.earnedCoins.value,
+                  coinBalance: c.coinBalance.value,
+                  title: won
+                      ? 'result_level_cleared'.tr
+                      : timeUp
+                      ? 'result_times_up'.tr
+                      : limitReached
+                      ? 'result_limit_reached'.tr
+                      : 'result_out_of_lives'.tr,
+        
+                  message: won
+                      ? 'result_msg_won'.tr
+                      : timeUp
+                      ? 'result_msg_time'.tr
+                      : limitReached
+                      ? 'result_msg_limit'.trParams({
+                    'count': '${c.modeConfig.maxWrongClicks}',
+                  })
+                      : 'result_msg_lives'.tr,
+        
+                  primaryLabel: won ? 'next_level'.tr : 'try_again'.tr,
+                  secondaryLabel: won ? 'play_again'.tr : 'start_over'.tr,
+        
+                  onPrimary: () {
+                    if (won) {
+                      _goNextLevel(c);
+                    } else {
+                      _restartLevel(c);
+                    }
+                  },
+        
+                  onSecondary: () => _restartLevel(c),
+                  onHome: () => Get.until((route) => route.isFirst),
+        
+                  // Show the rewarded-ad button only after all hearts are lost
+                  // AND the continue switch is on.
+                  onWatchAd: !won && c.canShowRewardedForContinue
+                      ? () => _watchRewardedAd(c)
+                      : null,
+        
+                  bonusClaimed: c.bonusClaimed.value,
+                  onWatchAdBonus: won && c.canShowRewardedForBonus
+                      ? (m) => _watchAdForBonus(c, m)
+                      : null,
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
@@ -1327,15 +1315,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               final showBadge = c.canShowRewardedForRestart;
               return _sc(
                 k: _kRestart,
-                title: 'Restart',
-                desc: 'Start the level over. Watch an ad to get more restarts.',
+                title: 'restart'.tr,
+                desc: 'showcase_restart_desc'.tr,
                 child: _GlassIconButton(
                   icon: Icons.refresh_rounded,
                   color: _modeColor,
                   glass: _glass,
                   border: _glassBorder,
                   turns: _restartTurns,
-                  badge: showBadge ? (left > 0 ? '$left' : 'AD') : null,
+                  badge: showBadge ? (left > 0 ? '$left' : 'ad_badge'.tr) : null,
                   badgeColor: left > 0 ? _modeColor : _red,
                   onTap: () => _onRestartTap(c),
                 ),
@@ -1433,7 +1421,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ],
             ).createShader(r),
             child: _AnimatedCount(
-              value: 'LEVEL $level',
+              value: 'level_title'.trParams({'level': '$level'}),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: _fs(AppFontSize.xl + 2), // 18
@@ -1550,15 +1538,14 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Arrows',
+                                'arrows'.tr,
                                 style: TextStyle(
                                   color: _textSecondary,
                                   fontSize: _fs(AppFontSize.sm),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Text(
-                                '$left left',
+                              Text('arrows_left'.trParams({'count': '$left'}),
                                 style: TextStyle(
                                   color: _textPrimary,
                                   fontSize: _fs(13.5),
@@ -1914,14 +1901,12 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             _sc(
               k: _kHint,
               position: TooltipPosition.top,
-              title: 'Hint',
-              desc: 'Stuck? Highlights an arrow you can safely tap.',
+              title: 'hint'.tr,   desc: 'showcase_hint_desc'.tr,
+
               child: _DockButton(
                 icon: Icons.lightbulb_rounded,
                 color: const Color(0xFFFFB300),
-                badge: c.hintsFree
-                    ? null
-                    : (remaining > 0 ? '$remaining' : 'AD'),
+                badge: c.hintsFree ? null : (remaining > 0 ? '$remaining' : 'ad_badge'.tr),
                 badgeColor: remaining > 0 ? _modeColor : _red,
                 onTap: () => _onHint(c),
               ),
@@ -1930,8 +1915,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             _sc(
               k: _kGrid,
               position: TooltipPosition.top,
-              title: 'Grid',
-              desc: 'Show or hide the grid lines.',
+              title: 'grid'.tr,   desc: 'showcase_grid_desc'.tr,
+
               child: _DockButton(
                 icon: Icons.grid_4x4_rounded,
                 color: _showGrid ? _modeColor : _textSecondary,
@@ -1950,8 +1935,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               position: TooltipPosition.top,
               last: true,
               // <-- add this
-              title: 'Zoom',
-              desc: 'Zoom in or out on big boards.',
+              title: 'zoom'.tr,   desc: 'showcase_zoom_desc'.tr,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -2488,7 +2472,7 @@ class _ComboBannerState extends State<_ComboBanner>
                               alignment: Alignment.centerLeft,
                               scale: _titleScale.value,
                               child: Text(
-                                m.title.toUpperCase(),
+                                m.title.tr.toUpperCase(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -2514,9 +2498,7 @@ class _ComboBannerState extends State<_ComboBanner>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  m.streak > 1
-                                      ? 'COMBO STREAK'
-                                      : 'PERFECT MOVE',
+                                  m.streak > 1 ? 'combo_streak'.tr : 'perfect_move'.tr,
                                   style: TextStyle(
                                     color: accent.withValues(alpha: 0.80),
                                     fontSize: AppFontSize.s(context, 10),

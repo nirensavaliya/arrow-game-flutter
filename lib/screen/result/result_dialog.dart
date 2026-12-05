@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:get/get_utils/src/extensions/internacionalization.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../services/remote_config_service.dart';
@@ -209,28 +210,30 @@ class _ResultDialogState extends State<ResultDialog>
     final title = widget.title.isNotEmpty
         ? widget.title
         : (won
-              ? 'Level cleared!'
-              : (timeUp
-                    ? "Time's up!"
-                    : (limit ? 'Limit reached' : 'Out of lives')));
+        ? 'result_level_cleared'.tr
+        : (timeUp
+        ? 'result_times_up'.tr
+        : (limit
+        ? 'result_limit_reached'.tr
+        : 'result_out_of_lives'.tr)));
 
     final message = widget.message.isNotEmpty
         ? widget.message
         : (won
-              ? 'Nice work. Ready for the next one?'
-              : (timeUp
-                    ? 'The timer ran out before you finished. Give it another go!'
-                    : (limit
-                          ? 'Too many wrong moves. Give it another go!'
-                          : 'That was your last heart. Try again from the start.')));
+        ? 'result_msg_won'.tr
+        : (timeUp
+        ? 'result_msg_time'.tr
+        : (limit
+        ? 'result_msg_limit_default'.tr
+        : 'result_msg_lives'.tr)));
 
     final primary = widget.primaryLabel.isNotEmpty
         ? widget.primaryLabel
-        : (won ? 'Next level' : 'Try again');
+        : (won ? 'next_level'.tr : 'try_again'.tr);
 
     final secondary = widget.secondaryLabel.isNotEmpty
         ? widget.secondaryLabel
-        : (won ? 'Play again' : 'Start over');
+        : (won ? 'play_again'.tr : 'start_over'.tr);
 
     return Stack(
       children: [
@@ -361,7 +364,7 @@ class _ResultDialogState extends State<ResultDialog>
                   FadeTransition(
                     opacity: _iv(0.6, 0.9, Curves.easeOut),
                     child: _chip(
-                      'New best time!',
+                      'new_best_time'.tr,
                       Icons.emoji_events_rounded,
                       _mint,
                     ),
@@ -412,7 +415,7 @@ class _ResultDialogState extends State<ResultDialog>
                   SizedBox(
                     width: double.infinity,
                     child: _GradientButton(
-                      label: 'Watch Ad & Continue',
+                      label: 'watch_ad_continue'.tr,
                       icon: Icons.play_circle_rounded,
                       colors: const [_mint, _blue],
                       onTap: widget.onWatchAd!,
@@ -436,7 +439,7 @@ class _ResultDialogState extends State<ResultDialog>
     }
 
     if (widget.bonusClaimed) {
-      return _chip('Bonus claimed!', Icons.check_circle_rounded, _mint);
+      return _chip('bonus_claimed'.tr, Icons.check_circle_rounded, _mint);
     }
 
     final rc = RemoteConfigService.instance;
@@ -525,7 +528,7 @@ class _ResultDialogState extends State<ResultDialog>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'LEVEL REWARD',
+                    'level_reward'.tr,
                     style: TextStyle(
                       fontSize: _fs(AppFontSize.xs - 0.5),
                       fontWeight: FontWeight.w900,
@@ -535,7 +538,7 @@ class _ResultDialogState extends State<ResultDialog>
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '+${widget.earnedCoins} coins',
+                    'coins_earned'.trParams({'count': '${widget.earnedCoins}'}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -552,7 +555,7 @@ class _ResultDialogState extends State<ResultDialog>
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  'BALANCE',
+                  'balance'.tr,
                   style: TextStyle(
                     color: _textSecondary,
                     fontSize: _fs(AppFontSize.tiny - 0.5),

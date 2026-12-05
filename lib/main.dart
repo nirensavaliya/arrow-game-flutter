@@ -11,7 +11,6 @@ import 'package:arrow/services/remote_config_service.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -20,7 +19,9 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
+import 'controller/app_language_controller.dart';
 import 'firebase_options.dart';
+import 'localization/app_translations.dart';
 
 /// Remembers the last real system bar insets.
 ///
@@ -42,26 +43,6 @@ class StableInsets {
 /// Application entry point.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // --------------------------------------------------
-  // 1. Enable immersive sticky full-screen mode
-  // --------------------------------------------------
-
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-      systemNavigationBarIconBrightness: Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-      systemStatusBarContrastEnforced: false,
-    ),
-  );
-
   // --------------------------------------------------
   // 2. Initialize Firebase
   // --------------------------------------------------
@@ -128,6 +109,10 @@ Future<void> main() async {
 
   await GetStorage.init();
 
+  final languageController = Get.put(AppLanguageController(), permanent: true);
+
+  await languageController.loadLanguage();
+
   // --------------------------------------------------
   // 9. Initialize GetX controllers
   // --------------------------------------------------
@@ -159,59 +144,17 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
-  void initState() {
-    super.initState();
-
-    WidgetsBinding.instance.addObserver(this);
-
-    _enableImmersiveMode();
-  }
-
-  /// Enables immersive mode.
-  ///
-  /// Reapplies immersive mode when returning from:
-  /// - Full-screen advertisements
-  /// - External applications
-  /// - System UI interruptions
-  Future<void> _enableImmersiveMode() async {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: Colors.transparent,
-        systemNavigationBarDividerColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-        systemNavigationBarIconBrightness: Brightness.light,
-        systemNavigationBarContrastEnforced: false,
-        systemStatusBarContrastEnforced: false,
-      ),
-    );
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _enableImmersiveMode();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Obx(() {
       final themeController = Get.find<ThemeController>();
+      final languageController = Get.find<AppLanguageController>();
 
       return GetMaterialApp(
         title: 'Arrow Escape',
         debugShowCheckedModeBanner: false,
-
+        translations: AppTranslations(),
+        locale: languageController.locale.value,
+        fallbackLocale: const Locale('en', 'US'),
         // ------------------------------------------------
         // THEME MODE
         // ------------------------------------------------
@@ -248,30 +191,6 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
           useMaterial3: true,
         ),
-
-        // ------------------------------------------------
-        // STABLE SYSTEM INSETS
-        // ------------------------------------------------
-        builder: (context, child) {
-          final mq = MediaQuery.of(context);
-
-          StableInsets.update(mq.padding);
-
-          final stablePadding = EdgeInsets.fromLTRB(
-            StableInsets.left,
-            StableInsets.top,
-            StableInsets.right,
-            StableInsets.bottom,
-          );
-
-          return MediaQuery(
-            data: mq.copyWith(
-              padding: stablePadding,
-              viewPadding: stablePadding,
-            ),
-            child: child ?? const SizedBox.shrink(),
-          );
-        },
 
         // ------------------------------------------------
         // INITIAL SCREEN

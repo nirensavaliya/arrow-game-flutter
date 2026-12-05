@@ -13,6 +13,7 @@ class SettingsStorage {
   static const String _onboardingCompletedKey =
       'arrow_game_onboarding_completed';
   static const String _gameShowcaseKey = 'arrow_game_showcase_completed';
+  static const String _languageSelectedKey = 'arrow_game_language_selected';
 
 
   // Sound Effects
@@ -98,5 +99,13 @@ class SettingsStorage {
 
   static Future<void> setGameShowcaseCompleted(bool value) async {
     await _storage.write(_gameShowcaseKey, value);
+  }
+  // Language selection completion (first launch only)
+  static bool isLanguageSelected() {
+    return _storage.read<bool>(_languageSelectedKey) ?? false;
+  }
+
+  static Future<void> setLanguageSelected(bool value) async {
+    await _storage.write(_languageSelectedKey, value);
   }
 }

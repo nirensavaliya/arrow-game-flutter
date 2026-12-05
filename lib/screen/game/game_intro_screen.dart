@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../controller/game_controller.dart';
 import '../../modes/game_mode.dart';
 import '../../modes/game_mode_config.dart';
+import '../../services/ads/ad_config.dart';
+import '../../services/ads/native_ad_service.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
 import '../../services/vibration_service.dart';
@@ -56,44 +59,61 @@ class _GameIntroScreenState extends State<GameIntroScreen>
 
   final List<_GameMode> _modes = [
     _GameMode(
-      title: 'Normal Mode',
-      tagline: 'PLAY YOUR WAY',
-      subtitle: 'Take your time, read the maze and find the perfect path. No timer — just smart moves and a lives system.',
-      detail: '${GameModeConfig.forMode(GameMode.normal).startingLives} lives',
+      titleKey: 'normal_mode',
+      taglineKey: 'tagline_normal',
+      subtitleKey: 'subtitle_normal',
+      detailKey: 'detail_lives',
+      detailParams: {
+        'count': '${GameModeConfig.forMode(GameMode.normal).startingLives}',
+      },
       detailIcon: Icons.favorite_rounded,
       icon: Icons.explore_rounded,
       color: const Color(0xFF8175FF),
       colorDeep: const Color(0xFF4B3FD1),
-      features: const ['No timer', 'Lives system', 'Relaxed pace'],
-      cta: 'Start playing',
+      featureKeys: const [
+        'feature_no_timer',
+        'feature_lives_system',
+        'feature_relaxed_pace',
+      ],
+      ctaKey: 'cta_start_playing',
       ctaIcon: Icons.play_arrow_rounded,
     ),
     _GameMode(
-      title: 'Timed Challenge',
-      tagline: 'RACE THE CLOCK',
-      subtitle:
-          'Every level is a race against time. Plan quickly and stay sharp. and beat the clock.',
-      detail: 'Time limit per level',
+      titleKey: 'timed_challenge',
+      taglineKey: 'tagline_timed',
+      subtitleKey: 'subtitle_timed',
+      detailKey: 'detail_time_limit',
       detailIcon: Icons.hourglass_bottom_rounded,
       icon: Icons.timer_rounded,
       color: const Color(0xFFFFB34F),
       colorDeep: const Color(0xFFD9681C),
-      features: const ['Countdown', 'Quick decisions', 'Beat the clock'],
-      cta: 'Start challenge',
+      featureKeys: const [
+        'feature_countdown',
+        'feature_quick_decisions',
+        'feature_beat_clock',
+      ],
+      ctaKey: 'cta_start_challenge',
       ctaIcon: Icons.timer_rounded,
     ),
     _GameMode(
-      title: 'Speed Run',
-      tagline: 'GO ALL IN',
-      subtitle: 'Clear as many puzzles as possible before your session ends. Endless boards — beat your record.',
-      detail:
-          '${GameModeConfig.forMode(GameMode.speedRun).sessionDurationSeconds} seconds',
+      titleKey: 'speed_run',
+      taglineKey: 'tagline_speed',
+      subtitleKey: 'subtitle_speed',
+      detailKey: 'detail_seconds',
+      detailParams: {
+        'count':
+            '${GameModeConfig.forMode(GameMode.speedRun).sessionDurationSeconds}',
+      },
       detailIcon: Icons.bolt_rounded,
       icon: Icons.bolt_rounded,
       color: const Color(0xFF35D68A),
       colorDeep: const Color(0xFF0C7F52),
-      features: const ['One session', 'Endless puzzles', 'Beat your record'],
-      cta: 'Start speed run',
+      featureKeys: const [
+        'feature_one_session',
+        'feature_endless_puzzles',
+        'feature_beat_record',
+      ],
+      ctaKey: 'cta_start_speed_run',
       ctaIcon: Icons.bolt_rounded,
     ),
   ];
@@ -298,68 +318,189 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     );
   }
 
+  Future<void> _showExitDialog() async {
+    VibrationService.tap();
+
+    final accent = _modes[_selectedMode].color;
+    final showAd = AdConfig.nativeEnabled;
+
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: _surface,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: MediaQuery.of(dialogContext).size.height * 0.9,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'exit_dialog_title'.tr,
+                    style: TextStyle(
+                      color: _textPrimary,
+                      fontWeight: FontWeight.w900,
+                      fontSize: _f(AppFontSize.lg),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'exit_dialog_message'.tr,
+                    style: TextStyle(
+                      color: _textSecondary,
+                      fontSize: _f(AppFontSize.md),
+                    ),
+                  ),
+                  if (showAd) ...[
+                    const SizedBox(height: 16),
+                    NativeAdService(
+                      accent: accent,
+                      isDark: _isDark,
+                      surface: _surface,
+                      textPrimary: _textPrimary,
+                      textSecondary: _textSecondary,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            'exit_dialog_cancel'.tr,
+                            style: TextStyle(
+                              color: _textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF8175FF),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            'exit_dialog_confirm'.tr,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (!mounted) return;
+
+    if (shouldExit == true) {
+      await SystemNavigator.pop();
+    }
+  }
+
   double _f(double size) => AppFontSize.s(context, size);
 
   @override
   Widget build(BuildContext context) {
     final mode = _modes[_selectedMode];
 
-    return Scaffold(
-      backgroundColor: _bg,
-      body: Stack(
-        children: [
-          Positioned.fill(child: _buildBackground(mode)),
-          Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 15, 10, 0),
-                child: _reveal(0.0, _buildTopBar(mode)),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // Space reserved for the heading + gaps (approx.)
-                    const double headingAndGaps = 120;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _showExitDialog();
+      },
+      child: Scaffold(
+        backgroundColor: _bg,
+        body: Stack(
+          children: [
+            Positioned.fill(child: _buildBackground(mode)),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                    child: _reveal(0.0, _buildTopBar(mode)),
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // Space reserved for the heading + gaps (approx.)
+                        const double headingAndGaps = 120;
 
-                    final carouselHeight =
-                        (constraints.maxHeight - headingAndGaps).clamp(
-                          340.0,
-                          520.0,
+                        final carouselHeight =
+                            (constraints.maxHeight - headingAndGaps).clamp(
+                              340.0,
+                              520.0,
+                            );
+
+                        return SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: ConstrainedBox(
+                            // Fill the viewport so the Column can center its content.
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                  ),
+                                  child: _reveal(0.06, _buildHeading()),
+                                ),
+                                const SizedBox(height: 18),
+                                _reveal(
+                                  0.16,
+                                  _buildCarousel(height: carouselHeight),
+                                ),
+                              ],
+                            ),
+                          ),
                         );
-
-                    return SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: ConstrainedBox(
-                        // Fill the viewport so the Column can center its content.
-                        constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              child: _reveal(0.06, _buildHeading()),
-                            ),
-                            const SizedBox(height: 18),
-                            _reveal(
-                              0.16,
-                              _buildCarousel(height: carouselHeight),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                      },
+                    ),
+                  ),
+                  _reveal(0.42, _buildBottomBar(mode)),
+                ],
               ),
-              _reveal(0.42, _buildBottomBar(mode)),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -426,6 +567,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       },
     );
   }
+
   // --------------------------------------------------
   // TOP BAR
   // --------------------------------------------------
@@ -475,7 +617,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Arrow Escape',
+                'app_name'.tr,
                 style: TextStyle(
                   color: _textPrimary,
                   fontSize: _f(AppFontSize.title),
@@ -484,7 +626,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                 ),
               ),
               Text(
-                'Think • Trace • Escape',
+                'app_tagline'.tr,
                 style: TextStyle(
                   color: _textSecondary,
                   fontSize: _f(AppFontSize.sm),
@@ -576,7 +718,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'How do you want\nto play today?',
+          'intro_heading'.tr,
           style: TextStyle(
             color: _textPrimary,
             fontSize: _f(AppFontSize.h1),
@@ -588,7 +730,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          'Swipe to explore modes. Your progress is saved separately for each one.',
+          'intro_subheading'.tr,
           style: TextStyle(
             color: _textSecondary,
             fontSize: _f(AppFontSize.md),
@@ -911,7 +1053,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  selected ? 'Selected' : 'Select',
+                                  selected ? 'selected'.tr : 'select'.tr,
                                   style: TextStyle(
                                     color: selected
                                         ? mode.colorDeep
@@ -1033,7 +1175,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'LEVEL',
+                          'level'.tr.toUpperCase(),
                           style: TextStyle(
                             color: _textSecondary,
                             fontSize: _f(AppFontSize.tiny),
@@ -1058,7 +1200,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        'YOUR PROGRESS',
+                        'your_progress'.tr.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1070,7 +1212,9 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                       ),
                     ),
                     Text(
-                      '${progress.clearedLevels} CLEARED',
+                      'cleared_count'.trParams({
+                        'count': '${progress.clearedLevels}',
+                      }).toUpperCase(),
                       style: TextStyle(
                         color: mode.color,
                         fontSize: _f(AppFontSize.xs),
@@ -1089,7 +1233,9 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${progress.totalStars} stars earned',
+                      'stars_earned'.trParams({
+                        'count': '${progress.totalStars}',
+                      }),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1134,7 +1280,13 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '$levelsToMilestone ${levelsToMilestone == 1 ? 'level' : 'levels'} to milestone $milestoneLevel',
+                  (levelsToMilestone == 1
+                          ? 'level_to_milestone_one'
+                          : 'level_to_milestone_other')
+                      .trParams({
+                        'count': '$levelsToMilestone',
+                        'milestone': '$milestoneLevel',
+                      }),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1162,7 +1314,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         progress.clearedLevels > 0 || progress.currentLevel > 1;
 
     final String buttonLabel = hasPlayed
-        ? 'Continue Level ${progress.currentLevel}'
+        ? 'continue_level'.trParams({'level': '${progress.currentLevel}'})
         : mode.cta;
 
     final IconData buttonIcon = hasPlayed
@@ -1371,29 +1523,44 @@ class _ModeProgress {
 // --------------------------------------------------
 
 class _GameMode {
-  final String title;
-  final String tagline;
-  final String subtitle;
-  final String detail;
+  final String titleKey;
+  final String taglineKey;
+  final String subtitleKey;
+  final String detailKey;
+  final Map<String, String>? detailParams;
   final IconData detailIcon;
   final IconData icon;
   final Color color;
   final Color colorDeep;
-  final List<String> features;
-  final String cta;
+  final List<String> featureKeys;
+  final String ctaKey;
   final IconData ctaIcon;
 
   const _GameMode({
-    required this.title,
-    required this.tagline,
-    required this.subtitle,
-    required this.detail,
+    required this.titleKey,
+    required this.taglineKey,
+    required this.subtitleKey,
+    required this.detailKey,
+    this.detailParams,
     required this.detailIcon,
     required this.icon,
     required this.color,
     required this.colorDeep,
-    required this.features,
-    required this.cta,
+    required this.featureKeys,
+    required this.ctaKey,
     required this.ctaIcon,
   });
+
+  String get title => titleKey.tr;
+
+  String get tagline => taglineKey.tr;
+
+  String get subtitle => subtitleKey.tr;
+
+  String get detail =>
+      detailParams == null ? detailKey.tr : detailKey.trParams(detailParams!);
+
+  List<String> get features => featureKeys.map((k) => k.tr).toList();
+
+  String get cta => ctaKey.tr;
 }

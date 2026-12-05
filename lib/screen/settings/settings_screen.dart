@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../constants/app_font_size.dart';
+import '../../controller/app_language_controller.dart';
 import '../../controller/game_controller.dart';
 import '../../controller/theme_controller.dart';
 import '../../modes/game_mode.dart';
@@ -14,6 +17,7 @@ import '../../services/vibration_service.dart';
 import '../../widgets/app_switch.dart';
 import '../../widgets/round_button.dart';
 import '../customization/customization_screen.dart';
+import '../../language/language_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -42,6 +46,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _vibrationEnabled = true;
   bool _darkModeEnabled = false;
   String _defaultMode = 'Normal Mode';
+
+  String _modeLabel(String mode) {
+    switch (mode) {
+      case 'Timed Challenge':
+        return 'timed_challenge'.tr;
+      case 'Speed Run':
+        return 'speed_run'.tr;
+      default:
+        return 'normal_mode'.tr;
+    }
+  }
+
+  // Actual installed app version.
+  String _appVersion = 'Loading...';
 
   late final AnimationController _ambient;
 
@@ -83,6 +101,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
 
     _loadSettings();
+    _loadAppVersion();
 
     _ambient = AnimationController(
       vsync: Navigator.of(context),
@@ -98,168 +117,215 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _defaultMode = SettingsStorage.getDefaultGameMode();
   }
 
+  // Load actual installed app version and build number.
+  Future<void> _loadAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+
+      if (!mounted) return;
+
+      setState(() {
+        _appVersion =
+            'Version ${packageInfo.version}';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _appVersion = 'Version unavailable';
+      });
+    }
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final Uri url = Uri.parse('https://arrow-escape-app.netlify.app/privacy');
+
+    if (await canLaunchUrl(url)) {
+      await launchUrl(
+        url,
+        mode: LaunchMode.externalApplication,
+      );
+    } else {
+      _showSnackbar(
+        'Unable to Open',
+        'Could not open Privacy Policy. Please try again.',
+      );
+    }
+  }
   @override
   void dispose() {
     _ambient.dispose();
     super.dispose();
   }
+
   double _fs(double size) => AppFontSize.s(context, size);
+
   @override
   Widget build(BuildContext context) {
     final c = Get.find<GameController>();
+
     return Obx(() {
       return Scaffold(
         backgroundColor: _background,
-        body: Stack(
-          children: [
-            Positioned.fill(child: _buildBackground()),
-            Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18,15,18,0),
-                  child: _buildAppBar(),
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(18, 26, 18, 35),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // GAMEPLAY
-                        _sectionTitle(
-                          'Gameplay',
-                          Icons.sports_esports_rounded,
-                        ),
-                        const SizedBox(height: 13),
-                        _buildSettingsCard([
-                          _buildSwitchTile(
-                            icon: Icons.volume_up_rounded,
-                            iconColor: _accent,
-                            title: 'Sound Effects',
-                            subtitle: 'Sounds during gameplay',
-                            value: _soundEnabled,
-                            onChanged: (value) async {
-                              setState(() => _soundEnabled = value);
-                              await SettingsStorage.setSoundEnabled(value);
-                            },
-                          ),
-                          _buildDivider(),
-                          // SYSTEM TAP SOUND
-                          _buildSwitchTile(
-                            icon: Icons.touch_app_rounded,
-                            iconColor: const Color(0xFFFFB34F),
-                            title: 'System Tap Sound',
-                            subtitle: 'Native click sound when tapping',
-                            value: _systemTapSoundEnabled,
-                            onChanged: (value) async {
-                              setState(() {
-                                _systemTapSoundEnabled = value;
-                              });
-                              await SettingsStorage.setSystemTapSoundEnabled(
-                                value,
-                              );
-                            },
-                          ),
-                          _buildDivider(),
-                          _buildSwitchTile(
-                            icon: Icons.vibration_rounded,
-                            iconColor: const Color(0xFF35D68A),
-                            title: 'Vibration',
-                            subtitle: 'Haptic feedback on moves',
-                            value: _vibrationEnabled,
-                            onChanged: (value) async {
-                              setState(() => _vibrationEnabled = value);
-                              await SettingsStorage.setVibrationEnabled(
-                                value,
-                              );
-                            },
-                          ),
-                          _buildDivider(),
-                          _buildActionTile(
-                            icon: Icons.timer_rounded,
-                            iconColor: const Color(0xFFFFB34F),
-                            title: 'Default Game Mode',
-                            subtitle: _defaultMode,
-                            onTap: _showGameModeDialog,
-                          ),
-                        ]),
-                        const SizedBox(height: 22),
-
-// CUSTOMIZATION
-//                         _sectionTitle(
-//                           'Customization',
-//                           Icons.palette_rounded,
-//                         ),
-//                         const SizedBox(height: 13),
-//
-//                         _buildCustomizationCard(),
-                        const SizedBox(height: 20),
-                        // PREFERENCES
-                        _sectionTitle('Preferences', Icons.tune_rounded),
-                        const SizedBox(height: 13),
-                        _buildSettingsCard([
-                          _buildSwitchTile(
-                            icon: Icons.dark_mode_rounded,
-                            iconColor: const Color(0xFF6D9FFF),
-                            title: 'Dark Mode',
-                            subtitle: 'Use a darker appearance',
-                            value: _darkModeEnabled,
-                            onChanged: (value) async {
-                              setState(() => _darkModeEnabled = value);
-                              await _themeController.toggleTheme(value);
-                            },
-                          ),
-                          _buildDivider(),
-                          _buildActionTile(
-                            icon: Icons.restart_alt_rounded,
-                            iconColor: _red,
-                            title: 'Reset Progress',
-                            subtitle: 'Restart your level progress',
-                            onTap: _confirmReset,
-                            danger: true,
-                          ),
-                        ]),
-                        const SizedBox(height: 20),
-                        // ABOUT
-                        _sectionTitle('About', Icons.info_outline_rounded),
-                        const SizedBox(height: 13),
-                        _buildSettingsCard([
-                          _buildActionTile(
-                            icon: Icons.shield_outlined,
-                            iconColor: _accent,
-                            title: 'Privacy Policy',
-                            subtitle: 'How your data is handled',
-                            onTap: () {
-                              _showSnackbar(
-                                'Privacy Policy',
-                                'Connect your privacy policy URL here.',
-                              );
-                            },
-                          ),
-                          _buildDivider(),
-                          _buildActionTile(
-                            icon: Icons.info_outline_rounded,
-                            iconColor: const Color(0xFF6D9FFF),
-                            title: 'App Version',
-                            subtitle: 'Version 1.0.0',
-                            showArrow: false,
-                            onTap: () {},
-                          ),
-                        ]),
-                      ],
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(child: _buildBackground()),
+              Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+                    child: _buildAppBar(),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 26, 18, 35),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // GAMEPLAY
+                          _sectionTitle('gameplay'.tr, Icons.sports_esports_rounded),
+          
+                          const SizedBox(height: 13),
+                          _buildSettingsCard([
+                            _buildSwitchTile(
+                              icon: Icons.volume_up_rounded,
+                              iconColor: _accent,
+                              title: 'sound_effects'.tr,
+                              subtitle: 'sound_effects_subtitle'.tr,
+                              value: _soundEnabled,
+                              onChanged: (value) async {
+                                setState(() => _soundEnabled = value);
+                                await SettingsStorage.setSoundEnabled(value);
+                              },
+                            ),
+                            _buildDivider(),
+                            _buildSwitchTile(
+                              icon: Icons.touch_app_rounded,
+                              iconColor: const Color(0xFFFFB34F),
+                              title: 'system_tap_sound'.tr,
+                              subtitle: 'system_tap_subtitle'.tr,
+                              value: _systemTapSoundEnabled,
+                              onChanged: (value) async {
+                                setState(() {
+                                  _systemTapSoundEnabled = value;
+                                });
+                                await SettingsStorage.setSystemTapSoundEnabled(
+                                  value,
+                                );
+                              },
+                            ),
+                            _buildDivider(),
+                            _buildSwitchTile(
+                              icon: Icons.vibration_rounded,
+                              iconColor: const Color(0xFF35D68A),
+                              title: 'vibration'.tr,
+                              subtitle: 'vibration_subtitle'.tr,
+                              value: _vibrationEnabled,
+                              onChanged: (value) async {
+                                setState(() => _vibrationEnabled = value);
+                                await SettingsStorage.setVibrationEnabled(value);
+                              },
+                            ),
+                            _buildDivider(),
+                            _buildActionTile(
+                              icon: Icons.timer_rounded,
+                              iconColor: const Color(0xFFFFB34F),
+                              title: 'default_game_mode'.tr,
+                              subtitle: _modeLabel(_defaultMode),
+                              onTap: _showGameModeDialog,
+                            ),
+                          ]),
+                          const SizedBox(height: 22),
+          
+                          // CUSTOMIZATION
+                          // _sectionTitle(
+                          //   'Customization',
+                          //   Icons.palette_rounded,
+                          // ),
+                          // const SizedBox(height: 13),
+                          //
+                          // _buildCustomizationCard(),
+                          const SizedBox(height: 20),
+          
+                          // PREFERENCES
+                          _sectionTitle('preferences'.tr, Icons.tune_rounded),
+          
+                          const SizedBox(height: 13),
+                          _buildSettingsCard([
+                            _buildSwitchTile(
+                              icon: Icons.dark_mode_rounded,
+                              iconColor: const Color(0xFF6D9FFF),
+                              title: 'dark_mode'.tr,
+                              subtitle: 'dark_mode_subtitle'.tr,
+                              value: _darkModeEnabled,
+                              onChanged: (value) async {
+                                setState(() => _darkModeEnabled = value);
+                                await _themeController.toggleTheme(value);
+                              },
+                            ),
+                            _buildDivider(),
+                            _buildActionTile(
+                              icon: Icons.language_rounded,
+                              iconColor: const Color(0xFF35D68A),
+                              title: 'language'.tr,
+                              subtitle: Get.find<AppLanguageController>().selectedLanguageName,
+                              onTap: () => Get.to(
+                                    () => const LanguageScreen(),
+                                transition: Transition.rightToLeft,
+                                duration: const Duration(milliseconds: 350),
+                              ),
+                            ),
+                            _buildDivider(),
+                            _buildActionTile(
+                              icon: Icons.restart_alt_rounded,
+                              iconColor: _red,
+                              title: 'reset_progress'.tr,
+                              subtitle: 'reset_progress_subtitle'.tr,
+                              onTap: _confirmReset,
+                              danger: true,
+                            ),
+                          ]),
+                          const SizedBox(height: 20),
+          
+                          // ABOUT
+                          _sectionTitle('about'.tr, Icons.info_outline_rounded),
+          
+                          const SizedBox(height: 13),
+                          _buildSettingsCard([
+                            _buildActionTile(
+                              icon: Icons.shield_outlined,
+                              iconColor: _accent,
+                              title: 'privacy_policy'.tr,
+                              subtitle: 'privacy_subtitle'.tr,
+                              onTap: _openPrivacyPolicy,
+                            ),
+                            _buildDivider(),
+                            _buildActionTile(
+                              icon: Icons.info_outline_rounded,
+                              iconColor: const Color(0xFF6D9FFF),
+                              title: 'app_version'.tr,
+                              subtitle: _appVersion,
+                              showArrow: false,
+                              onTap: () {},
+                            ),
+                          ]),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                // Banner ad at the very bottom
-                if (c.canShowBanner)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 0),
-                    child: BannerAdService(),
-                  ),
-              ],
-            ),
-          ],
+          
+                  // Banner ad at the very bottom
+                  if (c.canShowBanner)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 0),
+                      child: BannerAdService(),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       );
     });
@@ -281,7 +347,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-
         Positioned(
           top: -150,
           right: -120,
@@ -299,7 +364,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
-
         Positioned(
           bottom: -150,
           left: -150,
@@ -339,15 +403,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Get.back();
           },
         ),
-
         const SizedBox(width: 13),
-
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Settings',
+                'settings'.tr,
                 style: TextStyle(
                   color: _ink,
                   fontSize: _fs(23),
@@ -356,10 +418,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               Text(
-                'Customize your game experience',
+                'customize_experience'.tr,
                 style: TextStyle(
                   color: _muted,
-                  fontSize: _fs(AppFontSize.xs + 0.5), // 11
+                  fontSize: _fs(AppFontSize.xs + 0.5),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -388,14 +450,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             child: Icon(icon, color: _accent, size: 17),
           ),
-
           const SizedBox(width: 10),
-
           Text(
             title,
             style: TextStyle(
               color: _ink,
-              fontSize: _fs(AppFontSize.xl), // 16
+              fontSize: _fs(AppFontSize.xl),
               letterSpacing: -0.3,
               fontWeight: FontWeight.w900,
             ),
@@ -431,24 +491,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-
-// --------------------------------------------------
-// CUSTOMIZATION CARD
-// --------------------------------------------------
+  // --------------------------------------------------
+  // CUSTOMIZATION CARD
+  // --------------------------------------------------
 
   Widget _buildCustomizationCard() {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Color.lerp(
-          _surface,
-          _accent,
-          _isDark ? 0.12 : 0.055,
-        ),
+        color: Color.lerp(_surface, _accent, _isDark ? 0.12 : 0.055),
         borderRadius: BorderRadius.circular(25),
-        border: Border.all(
-          color: _accent.withValues(alpha: 0.28),
-        ),
+        border: Border.all(color: _accent.withValues(alpha: 0.28)),
         boxShadow: [
           BoxShadow(
             color: _accent.withValues(alpha: _isDark ? 0.12 : 0.07),
@@ -461,7 +514,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Row(
             children: [
-              // Palette icon
               Container(
                 width: 48,
                 height: 48,
@@ -470,10 +522,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFE1D9FF),
-                      Color(0xFFB7A5FF),
-                    ],
+                    colors: [Color(0xFFE1D9FF), Color(0xFFB7A5FF)],
                   ),
                 ),
                 child: const Icon(
@@ -482,10 +531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   size: 27,
                 ),
               ),
-
               const SizedBox(width: 11),
-
-              // Title
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,10 +584,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(width: 5),
-
-              // Customize button
               Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -549,11 +592,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () async {
                     await SettingsStorage.playSystemTapSound();
                     VibrationService.tap();
-                      Get.to(
-                            () => const CustomizationScreen(),
-                        transition: Transition.rightToLeft,
-                        duration: const Duration(milliseconds: 350),
-                      );
+                    Get.to(
+                      () => const CustomizationScreen(),
+                      transition: Transition.rightToLeft,
+                      duration: const Duration(milliseconds: 350),
+                    );
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -602,7 +645,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-
   // --------------------------------------------------
   // SWITCH TILE
   // --------------------------------------------------
@@ -620,9 +662,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         children: [
           _buildIconBox(icon, iconColor),
-
           const SizedBox(width: 13),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,7 +671,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title,
                   style: TextStyle(
                     color: _ink,
-                    fontSize: _fs(AppFontSize.lg) ,
+                    fontSize: _fs(AppFontSize.lg),
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.2,
                   ),
@@ -648,7 +688,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-
           AppSwitch(
             value: value,
             onChanged: (newValue) async {
@@ -690,9 +729,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Row(
             children: [
               _buildIconBox(icon, iconColor),
-
               const SizedBox(width: 13),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -718,7 +755,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-
               if (showArrow)
                 Container(
                   width: 29,
@@ -854,20 +890,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           child: Icon(modeIcon, color: modeColor, size: 20),
                         ),
-
                         const SizedBox(width: 12),
-
                         Expanded(
                           child: Text(
                             mode,
                             style: TextStyle(
                               color: selected ? modeColor : _ink,
-                              fontSize: _fs(AppFontSize.md), // 13
+                              fontSize: _fs(AppFontSize.md),
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-
                         if (selected)
                           Icon(
                             Icons.check_circle_rounded,
@@ -915,7 +948,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: const Icon(Icons.restart_alt_rounded, color: _red, size: 29),
         ),
         title: Text(
-          'Reset Progress?',
+          'reset_progress_question'.tr,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: _ink,
             fontWeight: FontWeight.w900,
@@ -923,13 +957,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         content: Text(
-          'This will reset all game modes to Level 1. '
-          'Your sound, vibration, and other settings will remain unchanged.',
+          'reset_progress_message'.tr,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: _muted,
             height: 1.5,
-            fontSize: _fs(AppFontSize.md), // 13
+            fontSize: _fs(AppFontSize.md),
           ),
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -947,11 +980,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             child: Text(
-              'Cancel',
+              'cancel'.tr,
               style: TextStyle(color: _muted, fontWeight: FontWeight.w700),
             ),
           ),
-
           ElevatedButton(
             onPressed: () async {
               SettingsStorage.playSystemTapSound();
@@ -969,13 +1001,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 }
 
                 _showSnackbar(
-                  'Progress Reset',
-                  'All game modes have been reset to Level 1.',
+                  'progress_reset'.tr,
+                  'progress_reset_message'.tr,
                 );
               } catch (e) {
                 _showSnackbar(
-                  'Reset Failed',
-                  'Could not reset progress. Please try again.',
+                  'reset_failed'.tr,
+                  'reset_failed_message'.tr,
                 );
               }
             },
@@ -988,9 +1020,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: const Text(
-              'Reset',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            child: Text(
+              'reset'.tr,
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -1053,4 +1085,3 @@ class _SettingsMazePainter extends CustomPainter {
     return old.color != color;
   }
 }
-

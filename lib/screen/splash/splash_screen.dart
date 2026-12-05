@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../language/language_selection_screen.dart';
 import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/force_update_service.dart';
@@ -114,6 +115,16 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
+  void _navigateToLanguage() {
+    if (!mounted) return;
+
+    Get.off(
+      () => const LanguageSelectionScreen(),
+      transition: Transition.fadeIn,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
   void _navigateToOnboarding() {
     if (!mounted) return;
 
@@ -172,10 +183,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
       if (!mounted) return;
 
-      // First launch: show onboarding.
+      // First launch: language selection -> onboarding.
       // Onboarding will handle its own interstitial ad.
       if (!isOnboardingCompleted) {
-        _navigateToOnboarding();
+        if (!SettingsStorage.isLanguageSelected()) {
+          _navigateToLanguage();
+        } else {
+          _navigateToOnboarding();
+        }
         return;
       }
 

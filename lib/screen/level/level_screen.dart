@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
+import '../../controller/game_controller.dart';
 import '../../services/ads/ad_config.dart';
+import '../../services/ads/banner_ad_service.dart';
 import '../../services/ads/native_ad_service.dart';
 import '../../services/remote_config_service.dart';
 import '../game/game_screen.dart';
@@ -94,11 +96,11 @@ class _LevelScreenState extends State<LevelScreen>
   String get _modeName {
     switch (_mode) {
       case 'timedChallenge':
-        return 'Timed Challenge';
+        return 'timed_challenge'.tr;
       case 'speedRun':
-        return 'Speed Run';
+        return 'speed_run'.tr;
       default:
-        return 'Normal Mode';
+        return 'normal_mode'.tr;
     }
   }
 
@@ -234,8 +236,8 @@ class _LevelScreenState extends State<LevelScreen>
       HapticFeedback.heavyImpact();
 
       Get.snackbar(
-        'Level locked',
-        'Complete the previous levels to unlock this level.',
+        'level_locked'.tr,
+        'level_locked_message'.tr,
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: _surface,
         colorText: _textPrimary,
@@ -271,7 +273,7 @@ class _LevelScreenState extends State<LevelScreen>
   @override
   Widget build(BuildContext context) {
     final unlocked = _unlockedLevel;
-    // final c = Get.find<GameController>();
+    final c = Get.find<GameController>();
 
     return Scaffold(
       backgroundColor: _bg,
@@ -307,11 +309,11 @@ class _LevelScreenState extends State<LevelScreen>
                     ),
                   ),
                   // Banner ad at the very bottom
-                  // if (c.canShowBanner)
-                  //   const Padding(
-                  //     padding: EdgeInsets.only(top: 0),
-                  //     child: BannerAdService(),
-                  //   ),
+                  if (c.canShowBanner)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 0),
+                      child: BannerAdService(),
+                    ),
                 ],
               ),
             ),
@@ -399,7 +401,7 @@ class _LevelScreenState extends State<LevelScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Level Journey',
+                  'level_journey'.tr,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -567,7 +569,7 @@ class _LevelScreenState extends State<LevelScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Your adventure',
+                                'your_adventure'.tr,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: _fs(AppFontSize.xl + 2),
@@ -577,7 +579,7 @@ class _LevelScreenState extends State<LevelScreen>
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '$completedLevels levels completed',
+                                'levels_completed'.trParams({'count': '$completedLevels'}),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -625,12 +627,15 @@ class _LevelScreenState extends State<LevelScreen>
                       children: [
                         _summaryChip(
                           Icons.check_circle_rounded,
-                          '$completedLevels completed',
+                          'completed_count'.trParams({'count': '$completedLevels'}),
                         ),
-                        _summaryChip(Icons.star_rounded, '$_totalStars stars'),
+                        _summaryChip(
+                          Icons.star_rounded,
+                          'stars_count'.trParams({'count': '$_totalStars'}),
+                        ),
                         _summaryChip(
                           Icons.play_arrow_rounded,
-                          'Level $unlocked',
+                          'level_number'.trParams({'level': '$unlocked'}),
                         ),
                       ],
                     ),
@@ -844,7 +849,7 @@ class _LevelScreenState extends State<LevelScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Complete more levels to unlock the next levels!',
+                          'unlock_more_levels'.tr,
                           style: TextStyle(
                             color: _textPrimary,
                             fontSize: _fs(AppFontSize.lg),
@@ -933,7 +938,7 @@ class _LevelScreenState extends State<LevelScreen>
                                 borderRadius: BorderRadius.circular(7),
                               ),
                               child: Text(
-                                'Current',
+                                'current'.tr,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: _fs(AppFontSize.tiny - 1),
@@ -943,8 +948,8 @@ class _LevelScreenState extends State<LevelScreen>
                               ),
                             )
                           : Text(
-                              isCompleted ? 'Completed' : 'Level',
-                              style: TextStyle(
+                        isCompleted ? 'completed'.tr : 'level'.tr,
+                        style: TextStyle(
                                 color: isCompleted
                                     ? _success
                                     : muted.withValues(alpha: 0.75),
@@ -1020,7 +1025,7 @@ class _LevelScreenState extends State<LevelScreen>
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              'Not unlocked',
+                              'not_unlocked'.tr,
                               style: TextStyle(
                                 color: _textSecondary.withValues(alpha: 0.65),
                                 fontSize: _fs(AppFontSize.tiny),

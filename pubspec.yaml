@@ -89,11 +89,12 @@ flutter:
   # "family" key with the font family name, and a "fonts" key with a
   # list giving the asset and other descriptors for the font. For
   # example:
+
   fonts:
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-Black.ttf
-          weight: 400
+          weight: 900
         - asset: assets/fonts/Outfit-Regular.ttf
           weight: 400
         - asset: assets/fonts/Outfit-Medium.ttf
@@ -101,7 +102,30 @@ flutter:
         - asset: assets/fonts/Outfit-Bold.ttf
           weight: 700
         - asset: assets/fonts/Outfit-Light.ttf
-          weight: 800
+          weight: 300
+
+    - family: NotoSansGujarati
+      fonts:
+        - asset: assets/fonts/NotoSansGujarati-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansGujarati-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansGujarati-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansGujarati-Bold.ttf
+          weight: 700
+
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansDevanagari-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
+          weight: 700
+
 
 
   # For details regarding fonts from package dependencies,

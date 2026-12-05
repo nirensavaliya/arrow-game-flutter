@@ -14,6 +14,14 @@ import 'shape_generator.dart';
 // Order = difficulty. Simple, chunky shapes come first (they survive a tiny
 // board). Small details (eyes, windows, holes) are only drawn when the board
 // is big enough ("detail" flag), so they never turn into noise.
+//
+// Levels 1..36 use this curated list. From level 37 on, ShapeGenerator takes
+// over: family kinds first, then more and more trait-based composers
+// (creatures, towers, mandalas). The generator also uses this library as its
+// safety net and as its "already shown" list, so keep names unique.
+//
+// IMPORTANT: do not add, remove or reorder entries unless you accept that
+// every generated level after them shifts (count drives the generator).
 // =============================================================================
 
 // ----------------------------------------------------------------------------
@@ -26,12 +34,12 @@ ShapeFn _circle(double cx, double cy, double r) => (x, y) {
 };
 
 ShapeFn _ellipse(
-    double cx,
-    double cy,
-    double rx,
-    double ry, [
-      double rot = 0,
-    ]) => (x, y) {
+  double cx,
+  double cy,
+  double rx,
+  double ry, [
+  double rot = 0,
+]) => (x, y) {
   final dx = x - cx, dy = y - cy;
   final c = math.cos(rot), s = math.sin(rot);
   final u = dx * c + dy * s;
@@ -40,10 +48,10 @@ ShapeFn _ellipse(
 };
 
 ShapeFn _rect(double cx, double cy, double hw, double hh) =>
-        (x, y) => (x - cx).abs() <= hw && (y - cy).abs() <= hh;
+    (x, y) => (x - cx).abs() <= hw && (y - cy).abs() <= hh;
 
 ShapeFn _capsule(double x1, double y1, double x2, double y2, double r) =>
-        (x, y) {
+    (x, y) {
       final px = x - x1, py = y - y1;
       final dx = x2 - x1, dy = y2 - y1;
       final l2 = dx * dx + dy * dy;
@@ -83,7 +91,7 @@ ShapeFn _star(double cx, double cy, double outer, double inner, int points) {
 
 /// Shape defined by a radius per angle (gears, suns ...).
 ShapeFn _polar(double Function(double angle) radius) =>
-        (x, y) => math.sqrt(x * x + y * y) <= radius(math.atan2(y, x));
+    (x, y) => math.sqrt(x * x + y * y) <= radius(math.atan2(y, x));
 
 ShapeFn _union(List<ShapeFn> l) => (x, y) {
   for (final f in l) {
@@ -93,7 +101,7 @@ ShapeFn _union(List<ShapeFn> l) => (x, y) {
 };
 
 ShapeFn _and(ShapeFn a, ShapeFn b) =>
-        (x, y) => a(x, y) && b(x, y);
+    (x, y) => a(x, y) && b(x, y);
 
 ShapeFn _minus(ShapeFn a, List<ShapeFn> holes) => (x, y) {
   if (!a(x, y)) return false;
@@ -105,7 +113,7 @@ ShapeFn _minus(ShapeFn a, List<ShapeFn> holes) => (x, y) {
 
 /// Left/right symmetric copy (ears, eyes, wings, legs).
 ShapeFn _sym(ShapeFn f) =>
-        (x, y) => f(x, y) || f(-x, y);
+    (x, y) => f(x, y) || f(-x, y);
 
 /// Draws holes only on boards big enough to show them.
 ShapeFn _carve(ShapeFn base, bool detail, List<ShapeFn> holes) =>
@@ -226,7 +234,7 @@ ShapeFn _gear(bool d) => _carve(
 );
 
 ShapeFn _sun() => _polar(
-      (a) => 0.5 + 0.5 * math.pow(math.max(0.0, math.cos(8 * a)), 6).toDouble(),
+  (a) => 0.5 + 0.5 * math.pow(math.max(0.0, math.cos(8 * a)), 6).toDouble(),
 );
 
 ShapeFn _fish(bool d) => _carve(
@@ -444,26 +452,28 @@ class ShapeLibrary {
 
   static int get count => all.length;
 
-  /// Deterministic shape for a level. After the whole list is used, the
-  /// library starts again and every second round is mirrored.
+  /// Deterministic shape for a level.
+  ///
+  /// Levels 1..[count] use the hand-made shapes above. Every later level is
+  /// produced by [ShapeGenerator] (kinds from the world deck, mixed with
+  /// trait-based composers), so the game never runs out of new silhouettes.
   static ({String name, String category, ShapeFn shape}) forLevel(int level) {
     final l = math.max(1, level);
 
-    // Levels 1..36 use the hand-made shapes. Everything after that is
-    // generated, so the game never runs out of new silhouettes.
     if (l > all.length) {
       final g = ShapeGenerator.forLevel(l);
       return (name: g.name, category: g.category, shape: g.shape);
     }
 
-    final index = (l - 1) % all.length;
-    final round = (l - 1) ~/ all.length;
-
-    final entry = all[index];
-    final base = entry.build(l >= detailFromLevel);
-
-    final ShapeFn shape = round.isOdd ? (x, y) => base(-x, y) : base;
-
-    return (name: entry.name, category: entry.category, shape: shape);
+    final entry = all[l - 1];
+    return (
+      name: entry.name,
+      category: entry.category,
+      shape: entry.build(l >= detailFromLevel),
+    );
   }
+
+  /// World / theme name for a level ("Critters", "Machines", ...).
+  /// Curated levels count as the first world.
+  static String worldName(int level) => ShapeGenerator.worldName(level);
 }
