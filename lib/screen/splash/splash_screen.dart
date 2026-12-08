@@ -26,13 +26,13 @@ class _SplashScreenState extends State<SplashScreen> {
   static const String _lightVideoPath = 'assets/videos/splash_video_light.mp4';
 
   static const Color _darkBackground = Color(0xFF0B1030);
-  static const Color _lightBackground = Color(0xFFF4F5FA);
-
-  static const Color _darkPrimaryText = Color(0xFFF7F7FC);
-  static const Color _lightPrimaryText = Color(0xFF14162A);
-
-  static const Color _darkSecondaryText = Color(0xFF8E92AB);
-  static const Color _lightSecondaryText = Color(0xFF6F7390);
+  // static const Color _lightBackground = Color(0xFFF4F5FA);
+  //
+  // static const Color _darkPrimaryText = Color(0xFFF7F7FC);
+  // static const Color _lightPrimaryText = Color(0xFF14162A);
+  //
+  // static const Color _darkSecondaryText = Color(0xFF8E92AB);
+  // static const Color _lightSecondaryText = Color(0xFF6F7390);
 
   late final VideoPlayerController _videoController;
 
@@ -41,7 +41,6 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _isLightTheme = false;
   bool _isVideoReady = false;
   bool _navigationStarted = false;
-  bool _videoFailed = false;
   bool _videoInitializationStarted = false;
 
   final InterstitialAdService _interstitialAdService = InterstitialAdService();
@@ -50,11 +49,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Color get _background => _isLightTheme ? Colors.white : _darkBackground;
 
-  Color get _primaryText =>
-      _isLightTheme ? _lightPrimaryText : _darkPrimaryText;
-
-  Color get _secondaryText =>
-      _isLightTheme ? _lightSecondaryText : _darkSecondaryText;
+  // Color get _primaryText =>
+  //     _isLightTheme ? _lightPrimaryText : _darkPrimaryText;
+  //
+  // Color get _secondaryText =>
+  //     _isLightTheme ? _lightSecondaryText : _darkSecondaryText;
 
   @override
   void initState() {
@@ -107,7 +106,6 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       setState(() {
-        _videoFailed = true;
       });
 
       // No timer-based navigation.

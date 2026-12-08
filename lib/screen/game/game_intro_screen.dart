@@ -117,6 +117,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       ctaIcon: Icons.bolt_rounded,
     ),
   ];
+  bool _isExitDialogOpen = false;
 
   @override
   void initState() {
@@ -319,114 +320,128 @@ class _GameIntroScreenState extends State<GameIntroScreen>
   }
 
   Future<void> _showExitDialog() async {
-    VibrationService.tap();
+    // Prevent multiple exit dialogs.
+    if (_isExitDialogOpen || !mounted) return;
 
-    final accent = _modes[_selectedMode].color;
-    final showAd = AdConfig.nativeEnabled;
+    _isExitDialogOpen = true;
 
-    final shouldExit = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: _surface,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(28),
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: 420,
-              maxHeight: MediaQuery.of(dialogContext).size.height * 0.9,
+    try {
+      VibrationService.tap();
+
+      final accent = _modes[_selectedMode].color;
+      final showAd = AdConfig.nativeEnabled;
+
+      final shouldExit = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return Dialog(
+            backgroundColor: _surface,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 20, 18, 14),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'exit_dialog_title'.tr,
-                    style: TextStyle(
-                      color: _textPrimary,
-                      fontWeight: FontWeight.w900,
-                      fontSize: _f(AppFontSize.lg),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'exit_dialog_message'.tr,
-                    style: TextStyle(
-                      color: _textSecondary,
-                      fontSize: _f(AppFontSize.md),
-                    ),
-                  ),
-                  if (showAd) ...[
-                    const SizedBox(height: 16),
-                    NativeAdService(
-                      accent: accent,
-                      isDark: _isDark,
-                      surface: _surface,
-                      textPrimary: _textPrimary,
-                      textSecondary: _textSecondary,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(dialogContext, false),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            'exit_dialog_cancel'.tr,
-                            style: TextStyle(
-                              color: _textSecondary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 420,
+                maxHeight: MediaQuery.of(dialogContext).size.height * 0.9,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'exit_dialog_title'.tr,
+                      style: TextStyle(
+                        color: _textPrimary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: _f(AppFontSize.title),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(dialogContext, true),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF8175FF),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            'exit_dialog_confirm'.tr,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
+                    ),
+                    Text(
+                      'exit_dialog_message'.tr,
+                      style: TextStyle(
+                        color: _textSecondary,
+                        fontSize: _f(AppFontSize.md),
+                      ),
+                    ),
+                    if (showAd) ...[
+                      const SizedBox(height: 10),
+                      NativeAdService(
+                        accent: accent,
+                        isDark: _isDark,
+                        surface: _surface,
+                        textPrimary: _textPrimary,
+                        textSecondary: _textSecondary,
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.pop(dialogContext, false);
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'exit_dialog_cancel'.tr,
+                              style: TextStyle(
+                                color: _textSecondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(dialogContext, true);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF8175FF),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Text(
+                              'exit_dialog_confirm'.tr,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    if (shouldExit == true) {
-      await SystemNavigator.pop();
+      if (shouldExit == true) {
+        await SystemNavigator.pop();
+      }
+    } finally {
+      _isExitDialogOpen = false;
     }
   }
 

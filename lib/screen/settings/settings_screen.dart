@@ -45,6 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _systemTapSoundEnabled = true;
   bool _vibrationEnabled = true;
   bool _darkModeEnabled = false;
+  bool _isResetting = false;
   String _defaultMode = 'Normal Mode';
 
   String _modeLabel(String mode) {
@@ -167,11 +168,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Obx(() {
       return Scaffold(
         backgroundColor: _background,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Positioned.fill(child: _buildBackground()),
-              Column(
+        body: Stack(
+          children: [
+            Positioned.fill(child: _buildBackground()),
+            SafeArea(
+              child: Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
@@ -186,7 +187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           // GAMEPLAY
                           _sectionTitle('gameplay'.tr, Icons.sports_esports_rounded),
-          
+                      
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildSwitchTile(
@@ -238,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ]),
                           const SizedBox(height: 22),
-          
+                      
                           // CUSTOMIZATION
                           // _sectionTitle(
                           //   'Customization',
@@ -248,10 +249,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           //
                           // _buildCustomizationCard(),
                           const SizedBox(height: 20),
-          
+                      
                           // PREFERENCES
                           _sectionTitle('preferences'.tr, Icons.tune_rounded),
-          
+                      
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildSwitchTile(
@@ -288,10 +289,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ]),
                           const SizedBox(height: 20),
-          
+                      
                           // ABOUT
                           _sectionTitle('about'.tr, Icons.info_outline_rounded),
-          
+                      
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildActionTile(
@@ -315,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ),
-          
+                      
                   // Banner ad at the very bottom
                   if (c.canShowBanner)
                     const Padding(
@@ -324,8 +325,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     });
@@ -494,7 +495,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // --------------------------------------------------
   // CUSTOMIZATION CARD
   // --------------------------------------------------
-
   Widget _buildCustomizationCard() {
     return Container(
       padding: const EdgeInsets.all(10),
@@ -644,7 +644,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
-
   // --------------------------------------------------
   // SWITCH TILE
   // --------------------------------------------------
@@ -805,9 +804,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // --------------------------------------------------
   // DEFAULT GAME MODE DIALOG
   // --------------------------------------------------
-
   void _showGameModeDialog() {
-    final modes = ['Normal Mode', 'Timed Challenge', 'Speed Run'];
+    final modes = [
+      'normal_mode',
+      'timed_challenge',
+      'speed_run',
+    ];
 
     showDialog<void>(
       context: context,
@@ -820,7 +822,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             side: BorderSide(color: _cardBorder),
           ),
           title: Text(
-            'Default Game Mode',
+            'default_game_mode'.tr,
             style: TextStyle(
               color: _ink,
               fontWeight: FontWeight.w900,
@@ -830,18 +832,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: modes.map((mode) {
-              final selected = _defaultMode == mode;
+            children: modes.map((modeKey) {
+              final mode = modeKey.tr;
 
-              final Color modeColor = mode == 'Normal Mode'
+              final selected = _defaultMode == mode ||
+                  (_defaultMode == 'Normal Mode' &&
+                      modeKey == 'normal_mode');
+
+              final Color modeColor = modeKey == 'normal_mode'
                   ? _accent
-                  : mode == 'Timed Challenge'
+                  : modeKey == 'timed_challenge'
                   ? const Color(0xFFFFB34F)
                   : const Color(0xFF35D68A);
 
-              final IconData modeIcon = mode == 'Normal Mode'
+              final IconData modeIcon = modeKey == 'normal_mode'
                   ? Icons.explore_rounded
-                  : mode == 'Timed Challenge'
+                  : modeKey == 'timed_challenge'
                   ? Icons.timer_rounded
                   : Icons.bolt_rounded;
 
@@ -853,11 +859,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     SettingsStorage.playSystemTapSound();
                     VibrationService.tap();
 
-                    await SettingsStorage.setDefaultGameMode(mode);
+                    // Save the original English value because
+                    // SettingsStorage uses these values.
+                    final storageValue = modeKey == 'normal_mode'
+                        ? 'Normal Mode'
+                        : modeKey == 'timed_challenge'
+                        ? 'Timed Challenge'
+                        : 'Speed Run';
+
+                    await SettingsStorage.setDefaultGameMode(
+                      storageValue,
+                    );
 
                     if (!mounted || !dialogContext.mounted) return;
 
-                    setState(() => _defaultMode = mode);
+                    setState(() => _defaultMode = storageValue);
 
                     Navigator.pop(dialogContext);
                   },
@@ -869,7 +885,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? modeColor.withValues(alpha: _isDark ? 0.16 : 0.09)
+                          ? modeColor.withValues(
+                        alpha: _isDark ? 0.16 : 0.09,
+                      )
                           : _dialogOptionColor,
                       borderRadius: BorderRadius.circular(17),
                       border: Border.all(
@@ -888,7 +906,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: modeColor.withValues(alpha: 0.13),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(modeIcon, color: modeColor, size: 20),
+                          child: Icon(
+                            modeIcon,
+                            color: modeColor,
+                            size: 20,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -901,18 +923,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                         ),
-                        if (selected)
-                          Icon(
-                            Icons.check_circle_rounded,
-                            color: modeColor,
-                            size: 21,
-                          )
-                        else
-                          Icon(
-                            Icons.circle_outlined,
-                            color: _muted.withValues(alpha: 0.4),
-                            size: 20,
-                          ),
+                        Icon(
+                          selected
+                              ? Icons.check_circle_rounded
+                              : Icons.circle_outlined,
+                          color: selected
+                              ? modeColor
+                              : _muted.withValues(alpha: 0.4),
+                          size: selected ? 21 : 20,
+                        ),
                       ],
                     ),
                   ),
@@ -924,111 +943,192 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
   }
-
   // --------------------------------------------------
   // RESET PROGRESS
   // --------------------------------------------------
 
+
   void _confirmReset() {
+    if (_isResetting) return;
+
+    bool isDialogOpen = true;
+
     Get.dialog<void>(
-      AlertDialog(
-        backgroundColor: _surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(27),
-          side: BorderSide(color: _cardBorder),
-        ),
-        icon: Container(
-          width: 57,
-          height: 57,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: _red.withValues(alpha: _isDark ? 0.18 : 0.10),
-          ),
-          child: const Icon(Icons.restart_alt_rounded, color: _red, size: 29),
-        ),
-        title: Text(
-          'reset_progress_question'.tr,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _ink,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.4,
-          ),
-        ),
-        content: Text(
-          'reset_progress_message'.tr,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: _muted,
-            height: 1.5,
-            fontSize: _fs(AppFontSize.md),
-          ),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        actions: [
-          TextButton(
-            onPressed: () {
-              SettingsStorage.playSystemTapSound();
-              Get.back();
-            },
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+      PopScope(
+        canPop: !_isResetting,
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              backgroundColor: _surface,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(27),
+                side: BorderSide(color: _cardBorder),
               ),
-            ),
-            child: Text(
-              'cancel'.tr,
-              style: TextStyle(color: _muted, fontWeight: FontWeight.w700),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              SettingsStorage.playSystemTapSound();
-              Get.back();
-
-              try {
-                if (Get.isRegistered<GameController>()) {
-                  await Get.find<GameController>().resetAllProgress();
-                } else {
-                  await Future.wait([
-                    GameStorage.clearProgress(GameMode.normal.name),
-                    GameStorage.clearProgress(GameMode.timedChallenge.name),
-                    GameStorage.clearProgress(GameMode.speedRun.name),
-                  ]);
-                }
-
-                _showSnackbar(
-                  'progress_reset'.tr,
-                  'progress_reset_message'.tr,
-                );
-              } catch (e) {
-                _showSnackbar(
-                  'reset_failed'.tr,
-                  'reset_failed_message'.tr,
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _red,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+              icon: Container(
+                width: 57,
+                height: 57,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _red.withValues(
+                    alpha: _isDark ? 0.18 : 0.10,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.restart_alt_rounded,
+                  color: _red,
+                  size: 29,
+                ),
               ),
-            ),
-            child: Text(
-              'reset'.tr,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
+              title: Text(
+                'reset_progress_question'.tr,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _ink,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              content: Text(
+                'reset_progress_message'.tr,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: _muted,
+                  height: 1.5,
+                  fontSize: _fs(AppFontSize.md),
+                ),
+              ),
+              actionsAlignment: MainAxisAlignment.center,
+              actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              actions: [
+                TextButton(
+                  onPressed: _isResetting
+                      ? null
+                      : () {
+                    SettingsStorage.playSystemTapSound();
+                    VibrationService.tap();
+
+                    if (isDialogOpen) {
+                      isDialogOpen = false;
+                      Navigator.of(dialogContext).pop();
+                    }
+                  },
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    'cancel'.tr,
+                    style: TextStyle(
+                      color: _isResetting
+                          ? _muted.withValues(alpha: 0.4)
+                          : _muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: _isResetting
+                      ? null
+                      : () async {
+                    SettingsStorage.playSystemTapSound();
+                    VibrationService.tap();
+
+                    // Prevent multiple reset requests.
+                    if (_isResetting) return;
+
+                    setDialogState(() {
+                      _isResetting = true;
+                    });
+
+                    try {
+                      if (Get.isRegistered<GameController>()) {
+                        await Get.find<GameController>()
+                            .resetAllProgress();
+                      } else {
+                        await Future.wait([
+                          GameStorage.clearProgress(
+                            GameMode.normal.name,
+                          ),
+                          GameStorage.clearProgress(
+                            GameMode.timedChallenge.name,
+                          ),
+                          GameStorage.clearProgress(
+                            GameMode.speedRun.name,
+                          ),
+                        ]);
+                      }
+
+                      if (!mounted || !dialogContext.mounted) return;
+
+                      // Close the dialog exactly once.
+                      if (isDialogOpen) {
+                        isDialogOpen = false;
+                        Navigator.of(dialogContext).pop();
+                      }
+
+                      _showSnackbar(
+                        'progress_reset'.tr,
+                        'progress_reset_message'.tr,
+                      );
+                    } catch (e) {
+                      if (!mounted || !dialogContext.mounted) return;
+
+                      setDialogState(() {
+                        _isResetting = false;
+                      });
+
+                      _showSnackbar(
+                        'reset_failed'.tr,
+                        'reset_failed_message'.tr,
+                      );
+                    } finally {
+                      _isResetting = false;
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _red,
+                    foregroundColor: Colors.white,
+                    disabledBackgroundColor: _red.withValues(alpha: 0.5),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 14,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: _isResetting
+                      ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                      : Text(
+                    'reset'.tr,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
+      barrierDismissible: !_isResetting,
     );
   }
+
 
   // --------------------------------------------------
   // SNACKBAR

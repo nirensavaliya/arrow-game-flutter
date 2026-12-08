@@ -11,6 +11,7 @@ import 'package:arrow/services/remote_config_service.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -43,6 +44,26 @@ class StableInsets {
 /// Application entry point.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // --------------------------------------------------
+  // 1. Enable immersive sticky full-screen mode
+  // --------------------------------------------------
+
+  // await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+      systemStatusBarContrastEnforced: false,
+    ),
+  );
+
   // --------------------------------------------------
   // 2. Initialize Firebase
   // --------------------------------------------------
@@ -143,6 +164,7 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+
   @override
   Widget build(BuildContext context) {
     return Obx(() {
@@ -191,6 +213,30 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           ),
           useMaterial3: true,
         ),
+
+        // ------------------------------------------------
+        // STABLE SYSTEM INSETS
+        // ------------------------------------------------
+        builder: (context, child) {
+          final mq = MediaQuery.of(context);
+
+          StableInsets.update(mq.padding);
+
+          final stablePadding = EdgeInsets.fromLTRB(
+            StableInsets.left,
+            StableInsets.top,
+            StableInsets.right,
+            StableInsets.bottom,
+          );
+
+          return MediaQuery(
+            data: mq.copyWith(
+              padding: stablePadding,
+              viewPadding: stablePadding,
+            ),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
 
         // ------------------------------------------------
         // INITIAL SCREEN

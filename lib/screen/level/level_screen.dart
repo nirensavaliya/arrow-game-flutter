@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
@@ -36,9 +38,6 @@ class _LevelScreenState extends State<LevelScreen>
   static const Color _lightTextSecondary = Color(0xFF6F7390);
 
   static const Color _starGold = Color(0xFFFFBB38);
-
-  // Completed state uses the current mode color (no separate green).
-  Color get _success => _modeColor;
 
   bool get _isDark => Theme.of(context).brightness == Brightness.dark;
 
@@ -151,6 +150,101 @@ class _LevelScreenState extends State<LevelScreen>
 
   late final ScrollController _scrollController;
 
+  // Key on the CURRENT level tile so we can measure its real position.
+  final GlobalKey _currentTileKey = GlobalKey();
+
+  // Stops auto-centering as soon as the player scrolls by hand.
+  bool _userScrolled = false;
+
+  // Rough height of one native ad (only used for the first guess).
+  static const double _estimatedAdHeight = 280;
+
+  // Hero card + top spacing above the grid.
+  static const double _headerOffset = 230;
+
+  /// First guess of where the current level is, so the grid is built
+  /// near it on the very first frame (no flash of the first 10 levels).
+  double _estimatedOffsetFor(int level, double screenW, double screenH) {
+    final tileW = (screenW - 20 - 18) / 3;
+    final tileH = tileW / 0.95; // childAspectRatio
+    final rowStride = tileH + 9;
+
+    final idx = level - 1;
+    final every = RemoteConfigService.instance.nativeEveryLevel;
+    final showAds = AdConfig.nativeEnabled && every > 0;
+
+    double y;
+    if (!showAds) {
+      y = (idx ~/ 3) * rowStride;
+    } else {
+      final block = idx ~/ every;
+      final inBlock = idx % every;
+      final rowsPerBlock = (every + 2) ~/ 3;
+      final blockHeight = rowsPerBlock * rowStride + 9 + _estimatedAdHeight + 9;
+      y = block * blockHeight + (inBlock ~/ 3) * rowStride;
+    }
+
+    final viewportH = screenH - 160;
+    return math.max(0, _headerOffset + y + tileH / 2 - viewportH / 2);
+  }
+
+  /// Centers the current tile instantly (no animation).
+  /// Re-checks a few times because native ads load later and push content down.
+  Future<void> _centerCurrentLevel() async {
+    int stableChecks = 0;
+
+    for (var i = 0; i < 8; i++) {
+      if (i == 0) {
+        // Wait for the first frame to finish instead of a fixed delay.
+        await WidgetsBinding.instance.endOfFrame;
+      } else {
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
+
+      if (!mounted || _userScrolled || !_scrollController.hasClients) return;
+
+      final ctx = _currentTileKey.currentContext;
+
+      // Tile not built yet -> jump near it so it gets built, then retry.
+      if (ctx == null) {
+        final size = MediaQuery.of(context).size;
+        final guess =
+        _estimatedOffsetFor(_unlockedLevel, size.width, size.height);
+        _scrollController.jumpTo(
+          guess.clamp(0.0, _scrollController.position.maxScrollExtent),
+        );
+        continue;
+      }
+
+      final box = ctx.findRenderObject();
+      if (box is! RenderBox || !box.attached) continue;
+
+      final viewport = RenderAbstractViewport.maybeOf(box);
+      if (viewport == null) continue;
+
+      final target = viewport
+          .getOffsetToReveal(box, 0.5)
+          .offset
+          .clamp(
+        _scrollController.position.minScrollExtent,
+        _scrollController.position.maxScrollExtent,
+      );
+
+      final diff = (target - _scrollController.offset).abs();
+
+      if (diff < 4) {
+        // Centered. Stop once it stayed centered twice (ads settled).
+        if (++stableChecks >= 2) return;
+        continue;
+      }
+
+      stableChecks = 0;
+
+      // Instant jump, no animation.
+      _scrollController.jumpTo(target);
+    }
+  }
+
   // ───────────────────────── Lifecycle ─────────────────────────
 
   @override
@@ -159,7 +253,20 @@ class _LevelScreenState extends State<LevelScreen>
 
     _mode = _readMode();
 
-    _scrollController = ScrollController();
+    // Start already near the current level (first frame, no jump visible).
+    final view = PlatformDispatcher.instance.views.first;
+    final screenW = view.physicalSize.width / view.devicePixelRatio;
+    final screenH = view.physicalSize.height / view.devicePixelRatio;
+
+    _scrollController = ScrollController(
+      initialScrollOffset: _estimatedOffsetFor(_unlockedLevel, screenW, screenH),
+    );
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _initialEntranceWindow = false;
+      _centerCurrentLevel();
+    });
 
     _intro = AnimationController(
       vsync: this,
@@ -172,16 +279,9 @@ class _LevelScreenState extends State<LevelScreen>
     )..repeat(reverse: true);
 
     final curve = CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic);
-
     _headerFade = Tween<double>(begin: 0, end: 1).animate(curve);
 
     _intro.forward();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _initialEntranceWindow = false;
-      }
-    });
   }
 
   @override
@@ -287,25 +387,31 @@ class _LevelScreenState extends State<LevelScreen>
               child: Column(
                 children: [
                   FadeTransition(opacity: _headerFade, child: _topBar()),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Expanded(
-                    child: CustomScrollView(
-                      controller: _scrollController,
-                      key: PageStorageKey<String>('levels-scroll-$_mode'),
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: FadeTransition(
-                            opacity: _headerFade,
-                            child: _journeySummary(unlocked),
-                          ),
+                    child: NotificationListener<ScrollStartNotification>(
+                      onNotification: (n) {
+                        if (n.dragDetails != null) _userScrolled = true;
+                        return false;
+                      },
+                      child: CustomScrollView(
+                        controller: _scrollController,
+                        key: PageStorageKey<String>('levels-scroll-$_mode'),
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 18)),
-                        _levelList(unlocked),
-                        _unlockFooter(unlocked),
-                      ],
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: FadeTransition(
+                              opacity: _headerFade,
+                              child: _journeySummary(unlocked),
+                            ),
+                          ),
+                          const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                          _levelList(unlocked),
+                          _unlockFooter(unlocked),
+                        ],
+                      ),
                     ),
                   ),
                   // Banner ad at the very bottom
@@ -870,7 +976,8 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-  // ───────────────────────── Level tile ─────────────────────────
+// ───────────────────────── Level tile ─────────────────────────
+
   Widget _levelTile(int level, int unlocked) {
     final isUnlocked = level <= unlocked;
     final isCompleted = level < unlocked;
@@ -878,50 +985,64 @@ class _LevelScreenState extends State<LevelScreen>
 
     final earnedStars = GameStorage.starsForLevel(_mode, level);
 
-    final muted = _textSecondary.withValues(alpha: isUnlocked ? 0.8 : 0.5);
+    final muted = _textSecondary.withValues(
+      alpha: isUnlocked ? 0.75 : 0.42,
+    );
+
+    final radius = BorderRadius.circular(21);
 
     final BoxDecoration decoration;
 
     if (isCurrent) {
       decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: radius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_modeColor, _modeDeep],
+          colors: [
+            _modeColor.withValues(alpha: 0.95),
+            _modeDeep,
+          ],
         ),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.25),
+          color: Colors.white.withValues(alpha: 0.30),
         ),
-      );
-    } else if (isCompleted) {
-      decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: _surface,
-        border: Border.all(
-          color: _success.withValues(alpha: _isDark ? 0.10 : 0.28),
-        ),
+        boxShadow: [
+          BoxShadow(
+            color: _modeColor.withValues(alpha: 0.20),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
+          ),
+        ],
       );
     } else {
       decoration = BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        color: _locked,
-        border: Border.all(color: _hairline),
+        borderRadius: radius,
+        color: isCompleted
+            ? _surface.withValues(alpha: _isDark ? 0.88 : 0.96)
+            : _locked.withValues(alpha: 0.92),
+        border: Border.all(
+          color: isCompleted
+              ? _modeColor.withValues(alpha: 0.16)
+              : _hairline,
+        ),
       );
     }
 
     return Material(
       color: Colors.transparent,
+      borderRadius: radius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: radius,
         onTap: () => _openLevel(level),
+        splashColor: _modeColor.withValues(alpha: 0.12),
         child: Ink(
           padding: const EdgeInsets.fromLTRB(9, 9, 9, 8),
           decoration: decoration,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top status row
+              // Status pills
               Row(
                 children: [
                   Expanded(
@@ -929,63 +1050,88 @@ class _LevelScreenState extends State<LevelScreen>
                       alignment: Alignment.centerLeft,
                       child: isCurrent
                           ? Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.22),
-                                borderRadius: BorderRadius.circular(7),
-                              ),
-                              child: Text(
-                                'current'.tr,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: _fs(AppFontSize.tiny - 1),
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            )
-                          : Text(
-                        isCompleted ? 'completed'.tr : 'level'.tr,
-                        style: TextStyle(
-                                color: isCompleted
-                                    ? _success
-                                    : muted.withValues(alpha: 0.75),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.19),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.18),
+                          ),
+                        ),
+                        child: Text(
+                          'current'.tr,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: _fs(AppFontSize.tiny - 1),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      )
+                          : isCompleted
+                          ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'completed'.tr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _modeColor,
                                 fontSize: _fs(AppFontSize.tiny),
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
+                          ),
+                          Icon(
+                            Icons.verified_rounded,
+                            size: 18,
+                            color: _modeColor,
+                          ),
+                        ],
+                      )
+                          : Text(
+                        'level'.tr,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: _fs(AppFontSize.tiny),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  if (isCompleted)
-                    Icon(Icons.check_circle_rounded, color: _success, size: 17)
-                  else if (isCurrent)
+
+                  if (isCurrent)
                     Container(
-                      width: 23,
-                      height: 23,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
+                      width: 25,
+                      height: 25,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.19),
+                        borderRadius: BorderRadius.circular(50),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.10),
+                        ),
                       ),
                       child: Icon(
                         Icons.play_arrow_rounded,
-                        color: _modeDeep,
-                        size: 17,
+                        color: Colors.white,
+                        size: 18,
                       ),
                     )
-                  else
+                  else if (!isCompleted)
                     Icon(
                       Icons.lock_rounded,
-                      size: 15,
-                      color: _textSecondary.withValues(alpha: 0.55),
+                      color: muted,
+                      size: 18,
                     ),
                 ],
               ),
 
-              // Large level number
+              // Level number
               Expanded(
                 child: Center(
                   child: FittedBox(
@@ -994,11 +1140,11 @@ class _LevelScreenState extends State<LevelScreen>
                       '$level',
                       style: TextStyle(
                         color: !isUnlocked
-                            ? _textSecondary.withValues(alpha: 0.45)
+                            ? muted
                             : isCurrent
                             ? Colors.white
                             : _textPrimary,
-                        fontSize: _fs(35),
+                        fontSize: _fs(36),
                         fontWeight: FontWeight.w900,
                         letterSpacing: -1.8,
                         height: 1,
@@ -1008,33 +1154,36 @@ class _LevelScreenState extends State<LevelScreen>
                 ),
               ),
 
-              // Bottom rating / status
+              // Bottom stars / locked pill
               SizedBox(
-                height: 17,
+                height: 20,
                 child: isUnlocked
-                    ? Center(child: _stars(earnedStars, onGradient: isCurrent))
+                    ? Center(
+                  child: _stars(
+                    earnedStars,
+                    onGradient: isCurrent,
+                  ),
+                )
                     : Center(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.lock_outline_rounded,
-                              size: 11,
-                              color: _textSecondary.withValues(alpha: 0.55),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'not_unlocked'.tr,
-                              style: TextStyle(
-                                color: _textSecondary.withValues(alpha: 0.65),
-                                fontSize: _fs(AppFontSize.tiny),
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _textSecondary.withValues(alpha: 0.07),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      'not_unlocked'.tr,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: _fs(AppFontSize.tiny),
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -1043,7 +1192,8 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-  // ───────────────────────── Stars ─────────────────────────
+
+// ───────────────────────── Stars ─────────────────────────
   Widget _stars(int earned, {bool onGradient = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -1054,22 +1204,31 @@ class _LevelScreenState extends State<LevelScreen>
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 0.5),
           child: Icon(
-            isEarned ? Icons.star_rounded : Icons.star_outline_rounded,
+            isEarned
+                ? Icons.star_rounded
+                : Icons.star_outline_rounded,
             size: 14,
             color: isEarned
                 ? (onGradient ? Colors.white : _starGold)
                 : (onGradient
-                      ? Colors.white.withValues(alpha: 0.38)
-                      : _textSecondary.withValues(alpha: 0.26)),
+                ? Colors.white.withValues(alpha: 0.38)
+                : _textSecondary.withValues(alpha: 0.26)),
           ),
         );
       }),
     );
   }
 
+
   // ───────────────────────── Animated tile ─────────────────────────
 
   Widget _animatedLevelTile({required int index, required Widget child}) {
+    // Attach the key to the CURRENT level tile only (index = level - 1),
+    // so _centerCurrentLevel() can measure its real position.
+    if (index + 1 == _unlockedLevel) {
+      child = KeyedSubtree(key: _currentTileKey, child: child);
+    }
+
     // Never animate tiles created during scrolling.
     if (!_initialEntranceWindow) {
       return child;

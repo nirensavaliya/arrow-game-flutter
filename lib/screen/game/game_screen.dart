@@ -183,21 +183,34 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Widget _enter(
     Animation<double> a,
     Widget child, {
-    double dy = 18,
+    double dy = 0,
     double scale = 1,
+    double blur = 0,
   }) {
     return AnimatedBuilder(
       animation: a,
       child: child,
       builder: (_, child) {
         final v = a.value;
-        return Opacity(
-          opacity: v.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, (1 - v) * dy),
-            child: Transform.scale(
-              scale: scale + (1 - scale) * v,
-              child: child,
+        final t = v.clamp(0.0, 1.0);
+        final sigma = blur * (1 - t);
+
+        return ImageFiltered(
+          // Keeps the widget tree identical, so no state is lost when blur ends.
+          enabled: sigma > 0.05,
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: sigma,
+            sigmaY: sigma,
+            tileMode: TileMode.decal,
+          ),
+          child: Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1 - v) * dy),
+              child: Transform.scale(
+                scale: scale + (1 - scale) * v,
+                child: child,
+              ),
             ),
           ),
         );
@@ -485,17 +498,29 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final String title;
 
     if (streak >= 10) {
-      emoji = '🏆'; color = const Color(0xFFFFB300); title = 'combo_incredible';
+      emoji = '🏆';
+      color = const Color(0xFFFFB300);
+      title = 'combo_incredible';
     } else if (streak >= 7) {
-      emoji = '🤩'; color = const Color(0xFFFF4DA6); title = 'combo_brilliant';
+      emoji = '🤩';
+      color = const Color(0xFFFF4DA6);
+      title = 'combo_brilliant';
     } else if (streak >= 5) {
-      emoji = '🔥'; color = const Color(0xFFFF7A1A); title = 'combo_awesome';
+      emoji = '🔥';
+      color = const Color(0xFFFF7A1A);
+      title = 'combo_awesome';
     } else if (streak >= 4) {
-      emoji = '⚡'; color = _violet; title = 'combo_excellent';
+      emoji = '⚡';
+      color = _violet;
+      title = 'combo_excellent';
     } else if (streak >= 3) {
-      emoji = '👍'; color = const Color(0xFF1ED6C3); title = 'combo_great';
+      emoji = '👍';
+      color = const Color(0xFF1ED6C3);
+      title = 'combo_great';
     } else if (streak >= 2) {
-      emoji = '👍'; color = const Color(0xFF1ED6C3); title = 'combo_cool';
+      emoji = '👍';
+      color = const Color(0xFF1ED6C3);
+      title = 'combo_cool';
     } else {
       return;
     }
@@ -641,20 +666,30 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   // ---------------------------------------------------------------------------
 
   void _onZoomTick() {
-    final a = _zoomAnim;
-    if (a != null) _tc.value = a.value;
+    final animation = _zoomAnim;
+    if (animation != null && mounted) {
+      _tc.value = animation.value;
+    }
   }
 
   void _animateTo(Matrix4 target) {
     _zoomController.stop();
-    _zoomAnim = Matrix4Tween(begin: _tc.value, end: target).animate(
-      CurvedAnimation(parent: _zoomController, curve: Curves.easeOutCubic),
-    );
+
+    _zoomAnim = Matrix4Tween(begin: _tc.value.clone(), end: target.clone())
+        .animate(
+          CurvedAnimation(
+            parent: _zoomController,
+            curve: Curves.easeInOutCubic,
+          ),
+        );
+
+    _zoomController.duration = const Duration(milliseconds: 450);
     _zoomController.forward(from: 0);
   }
 
   void _zoomBy(double factor) {
     if (_boardSize.isEmpty) return;
+
     _tapFeedback();
 
     final current = _tc.value.getMaxScaleOnAxis();
@@ -662,38 +697,37 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     if ((target - current).abs() < 0.001) return;
 
-    // Back to 1x: just reset.
     if (target <= _minZoom + 0.001) {
       _animateTo(Matrix4.identity());
       return;
     }
 
-    // Zoom around the centre of the visible area.
     final applied = target / current;
+
     final focal = _tc.toScene(
       Offset(_boardSize.width / 2, _boardSize.height / 2),
     );
 
-    final m = _tc.value.clone()
-      ..translateByDouble(focal.dx, focal.dy, 0.0, 1.0)
-      ..scaleByDouble(applied, applied, applied, 1.0)
-      ..translateByDouble(-focal.dx, -focal.dy, 0.0, 1.0);
+    final matrix = _tc.value.clone()
+      ..translateByDouble(focal.dx, focal.dy, 0, 1)
+      ..scaleByDouble(applied, applied, applied, 1)
+      ..translateByDouble(-focal.dx, -focal.dy, 0, 1);
 
-    // Keep the board covering the viewport (no empty edges).
-    final s = m.getMaxScaleOnAxis();
-    final tx = m
-        .getTranslation()
-        .x
-        .clamp(_boardSize.width * (1 - s), 0.0)
-        .toDouble();
-    final ty = m
-        .getTranslation()
-        .y
-        .clamp(_boardSize.height * (1 - s), 0.0)
-        .toDouble();
-    m.setTranslationRaw(tx, ty, 0);
+    final scale = matrix.getMaxScaleOnAxis();
 
-    _animateTo(m);
+    final translation = matrix.getTranslation();
+
+    final tx = translation.x
+        .clamp(_boardSize.width * (1 - scale), 0.0)
+        .toDouble();
+
+    final ty = translation.y
+        .clamp(_boardSize.height * (1 - scale), 0.0)
+        .toDouble();
+
+    matrix.setTranslationRaw(tx, ty, 0);
+
+    _animateTo(matrix);
   }
 
   void _zoomIn() => _zoomBy(1.4);
@@ -701,14 +735,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void _zoomOut() => _zoomBy(1 / 1.4);
 
   void _resetZoom() {
-    _zoomController.stop();
-    _tc.value = Matrix4.identity();
+    _animateTo(Matrix4.identity());
   }
 
   void _toggleGrid() {
     _tapFeedback();
+
     final next = !_showGrid;
     setState(() => _showGrid = next);
+
     GameStorage.saveShowGrid(next);
   }
 
@@ -867,13 +902,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 380),
+      duration: const Duration(milliseconds: 750),
     );
 
-    _topAnim = _interval(0.00, 0.50);
-    _statusAnim = _interval(0.10, 0.60);
-    _boardAnim = _interval(0.15, 0.85, Curves.easeOutCubic);
-    _bottomAnim = _interval(0.40, 1.00);
+    const unlockCurve = Cubic(0.16, 1.0, 0.3, 1.0); // fast start, long soft settle
+
+    _topAnim    = _interval(0.00, 0.70, unlockCurve);
+    _statusAnim = _interval(0.08, 0.78, unlockCurve);
+    _boardAnim  = _interval(0.14, 0.88, unlockCurve);
+    _bottomAnim = _interval(0.22, 1.00, unlockCurve);
 
     _shakeController = AnimationController(
       vsync: this,
@@ -923,7 +960,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           emoji: '👑',
           color: const Color(0xFFFFB300),
           big: 'pop_master'.tr,
-          label: 'pop_bonus_clears'.trParams({'count': '${c.lastMasterBonusCount}'}),
+          label: 'pop_bonus_clears'.trParams({
+            'count': '${c.lastMasterBonusCount}',
+          }),
         );
       });
 
@@ -1027,15 +1066,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     return Scaffold(
       backgroundColor: _bg,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // Premium ambient background (maze texture + drifting mode glow)
-            Positioned.fill(child: RepaintBoundary(child: _buildBackground())),
-        
-            Column(
+      body: Stack(
+        children: [
+          // Premium ambient background (maze texture + drifting mode glow)
+          Positioned.fill(child: RepaintBoundary(child: _buildBackground())),
+
+          SafeArea(
+            child: Column(
               children: [
-                _enter(_topAnim, _topBar(c), dy: -14),
+                _enter(_topAnim, _topBar(c), dy: 0, scale: 1.25),
 
                 Expanded(
                   child: Center(
@@ -1053,7 +1092,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                               desc: 'showcase_progress_desc'.tr,
                               child: _statusCard(c),
                             ),
-                            dy: -10,
+                            dy: -60, // was -10, so it now drops in clearly from above
                           ),
                           const SizedBox(height: 5),
                           Expanded(
@@ -1070,7 +1109,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                             ),
                           ),
                           const SizedBox(height: 5),
-                          _enter(_bottomAnim, _dock(c), dy: 20),
+                          _enter(_bottomAnim, _dock(c), dy: 0, scale: 1.25),
                           const SizedBox(height: 5),
                         ],
                       ),
@@ -1079,144 +1118,144 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 ),
               ],
             ),
-        
-            // Centered action pop (combo / milestone / wrong / hint)
-            Positioned.fill(
+          ),
+
+          // Centered action pop (combo / milestone / wrong / hint)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: const Alignment(0, -0.1),
+                child: _pop == null
+                    ? const SizedBox.shrink()
+                    : _ActionToast(
+                        key: ValueKey(_pop!.id),
+                        pop: _pop!,
+                        onDone: () {
+                          if (mounted && _pop != null) {
+                            setState(() => _pop = null);
+                          }
+                        },
+                      ),
+              ),
+            ),
+          ),
+
+          // Combo banner at the top, below the top bar
+          Positioned(
+            top: 132,
+            left: 0,
+            right: 0,
+            child: SafeArea(
               child: IgnorePointer(
                 child: Align(
-                  alignment: const Alignment(0, -0.1),
-                  child: _pop == null
+                  alignment: Alignment.topCenter,
+                  child: _comboMsg == null
                       ? const SizedBox.shrink()
-                      : _ActionToast(
-                          key: ValueKey(_pop!.id),
-                          pop: _pop!,
+                      : _ComboBanner(
+                          key: ValueKey(_comboMsg!.id),
+                          msg: _comboMsg!,
                           onDone: () {
-                            if (mounted && _pop != null) {
-                              setState(() => _pop = null);
+                            if (mounted && _comboMsg != null) {
+                              setState(() => _comboMsg = null);
                             }
                           },
                         ),
                 ),
               ),
             ),
-        
-            // Combo banner at the top, below the top bar
-            Positioned(
-              top: 132,
-              left: 0,
-              right: 0,
-              child: SafeArea(
-                child: IgnorePointer(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: _comboMsg == null
-                        ? const SizedBox.shrink()
-                        : _ComboBanner(
-                            key: ValueKey(_comboMsg!.id),
-                            msg: _comboMsg!,
-                            onDone: () {
-                              if (mounted && _comboMsg != null) {
-                                setState(() => _comboMsg = null);
-                              }
-                            },
-                          ),
-                  ),
-                ),
+          ),
+
+          // Coin animation in the center
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: const Alignment(0, 0.05),
+                child: _coinBurst == null
+                    ? const SizedBox.shrink()
+                    : _CoinBurst(
+                        key: ValueKey(_coinBurst!.id),
+                        data: _coinBurst!,
+                        onDone: () {
+                          if (mounted && _coinBurst != null) {
+                            setState(() => _coinBurst = null);
+                          }
+                        },
+                      ),
               ),
             ),
-        
-            // Coin animation in the center
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Align(
-                  alignment: const Alignment(0, 0.05),
-                  child: _coinBurst == null
-                      ? const SizedBox.shrink()
-                      : _CoinBurst(
-                          key: ValueKey(_coinBurst!.id),
-                          data: _coinBurst!,
-                          onDone: () {
-                            if (mounted && _coinBurst != null) {
-                              setState(() => _coinBurst = null);
-                            }
-                          },
-                        ),
-                ),
+          ),
+
+          // Result dialog covers the whole screen.
+          Obx(() {
+            final won = c.isWon.value;
+            final over = c.isGameOver.value;
+
+            if (!won && !over) {
+              return const SizedBox.shrink();
+            }
+
+            // Timer mode loses because time has expired.
+            final timeUp = !won && c.timedMode && c.timeLeft.value <= 0;
+
+            // Timer and speed modes end on the wrong-move limit, not on lives.
+            final limitReached =
+                !won && !timeUp && (c.timedMode || _mode == GameMode.speedRun);
+
+            return Positioned.fill(
+              child: ResultDialog(
+                key: ValueKey('$won-$timeUp-$limitReached'),
+                won: won,
+                timeUp: timeUp,
+                limitReached: limitReached,
+                stars: c.resultStars,
+                earnedCoins: c.earnedCoins.value,
+                coinBalance: c.coinBalance.value,
+                title: won
+                    ? 'result_level_cleared'.tr
+                    : timeUp
+                    ? 'result_times_up'.tr
+                    : limitReached
+                    ? 'result_limit_reached'.tr
+                    : 'result_out_of_lives'.tr,
+
+                message: won
+                    ? 'result_msg_won'.tr
+                    : timeUp
+                    ? 'result_msg_time'.tr
+                    : limitReached
+                    ? 'result_msg_limit'.trParams({
+                        'count': '${c.modeConfig.maxWrongClicks}',
+                      })
+                    : 'result_msg_lives'.tr,
+
+                primaryLabel: won ? 'next_level'.tr : 'try_again'.tr,
+                secondaryLabel: won ? 'play_again'.tr : 'start_over'.tr,
+
+                onPrimary: () {
+                  if (won) {
+                    _goNextLevel(c);
+                  } else {
+                    _restartLevel(c);
+                  }
+                },
+
+                onSecondary: () => _restartLevel(c),
+                onHome: () => Get.until((route) => route.isFirst),
+
+                // Show the rewarded-ad button only after all hearts are lost
+                // AND the continue switch is on.
+                onWatchAd: !won && c.canShowRewardedForContinue
+                    ? () => _watchRewardedAd(c)
+                    : null,
+
+                bonusClaimed: c.bonusClaimed.value,
+                onWatchAdBonus: won && c.canShowRewardedForBonus
+                    ? (m) => _watchAdForBonus(c, m)
+                    : null,
               ),
-            ),
-        
-            // Result dialog covers the whole screen.
-            Obx(() {
-              final won = c.isWon.value;
-              final over = c.isGameOver.value;
-        
-              if (!won && !over) {
-                return const SizedBox.shrink();
-              }
-        
-              // Timer mode loses because time has expired.
-              final timeUp = !won && c.timedMode && c.timeLeft.value <= 0;
-        
-              // Timer and speed modes end on the wrong-move limit, not on lives.
-              final limitReached =
-                  !won && !timeUp && (c.timedMode || _mode == GameMode.speedRun);
-        
-              return Positioned.fill(
-                child: ResultDialog(
-                  key: ValueKey('$won-$timeUp-$limitReached'),
-                  won: won,
-                  timeUp: timeUp,
-                  limitReached: limitReached,
-                  stars: c.resultStars,
-                  earnedCoins: c.earnedCoins.value,
-                  coinBalance: c.coinBalance.value,
-                  title: won
-                      ? 'result_level_cleared'.tr
-                      : timeUp
-                      ? 'result_times_up'.tr
-                      : limitReached
-                      ? 'result_limit_reached'.tr
-                      : 'result_out_of_lives'.tr,
-        
-                  message: won
-                      ? 'result_msg_won'.tr
-                      : timeUp
-                      ? 'result_msg_time'.tr
-                      : limitReached
-                      ? 'result_msg_limit'.trParams({
-                    'count': '${c.modeConfig.maxWrongClicks}',
-                  })
-                      : 'result_msg_lives'.tr,
-        
-                  primaryLabel: won ? 'next_level'.tr : 'try_again'.tr,
-                  secondaryLabel: won ? 'play_again'.tr : 'start_over'.tr,
-        
-                  onPrimary: () {
-                    if (won) {
-                      _goNextLevel(c);
-                    } else {
-                      _restartLevel(c);
-                    }
-                  },
-        
-                  onSecondary: () => _restartLevel(c),
-                  onHome: () => Get.until((route) => route.isFirst),
-        
-                  // Show the rewarded-ad button only after all hearts are lost
-                  // AND the continue switch is on.
-                  onWatchAd: !won && c.canShowRewardedForContinue
-                      ? () => _watchRewardedAd(c)
-                      : null,
-        
-                  bonusClaimed: c.bonusClaimed.value,
-                  onWatchAdBonus: won && c.canShowRewardedForBonus
-                      ? (m) => _watchAdForBonus(c, m)
-                      : null,
-                ),
-              );
-            }),
-          ],
-        ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -1323,7 +1362,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   glass: _glass,
                   border: _glassBorder,
                   turns: _restartTurns,
-                  badge: showBadge ? (left > 0 ? '$left' : 'ad_badge'.tr) : null,
+                  badge: showBadge
+                      ? (left > 0 ? '$left' : 'ad_badge'.tr)
+                      : null,
                   badgeColor: left > 0 ? _modeColor : _red,
                   onTap: () => _onRestartTap(c),
                 ),
@@ -1545,7 +1586,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Text('arrows_left'.trParams({'count': '$left'}),
+                              Text(
+                                'arrows_left'.trParams({'count': '$left'}),
                                 style: TextStyle(
                                   color: _textPrimary,
                                   fontSize: _fs(13.5),
@@ -1901,12 +1943,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             _sc(
               k: _kHint,
               position: TooltipPosition.top,
-              title: 'hint'.tr,   desc: 'showcase_hint_desc'.tr,
+              title: 'hint'.tr,
+              desc: 'showcase_hint_desc'.tr,
 
               child: _DockButton(
                 icon: Icons.lightbulb_rounded,
                 color: const Color(0xFFFFB300),
-                badge: c.hintsFree ? null : (remaining > 0 ? '$remaining' : 'ad_badge'.tr),
+                badge: c.hintsFree
+                    ? null
+                    : (remaining > 0 ? '$remaining' : 'ad_badge'.tr),
                 badgeColor: remaining > 0 ? _modeColor : _red,
                 onTap: () => _onHint(c),
               ),
@@ -1915,7 +1960,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             _sc(
               k: _kGrid,
               position: TooltipPosition.top,
-              title: 'grid'.tr,   desc: 'showcase_grid_desc'.tr,
+              title: 'grid'.tr,
+              desc: 'showcase_grid_desc'.tr,
 
               child: _DockButton(
                 icon: Icons.grid_4x4_rounded,
@@ -1935,7 +1981,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               position: TooltipPosition.top,
               last: true,
               // <-- add this
-              title: 'zoom'.tr,   desc: 'showcase_zoom_desc'.tr,
+              title: 'zoom'.tr,
+              desc: 'showcase_zoom_desc'.tr,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1997,74 +2044,104 @@ class _ActionToast extends StatefulWidget {
 class _ActionToastState extends State<_ActionToast>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c;
+
   late final Animation<double> _scale;
   late final Animation<double> _opacity;
   late final Animation<double> _lift;
-  late final Animation<double> _tilt;
+  late final Animation<double> _iconScale;
+  late final Animation<double> _ringScale;
+  late final Animation<double> _ringOpacity;
+  late final Animation<double> _textScale;
+  late final Animation<double> _glow;
+  late final Animation<double> _rotation;
 
   @override
   void initState() {
     super.initState();
 
-    final ms = widget.pop.compact ? 800 : 1100;
-
     _c = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: ms),
-    )..forward().whenComplete(widget.onDone);
+      duration: const Duration(milliseconds: 1500),
+    );
 
-    // Pop in with overshoot, hold, then shrink slightly while fading out.
     _scale = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween(
-          begin: 0.3,
+          begin: 0.55,
+          end: 1.15,
+        ).chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 25,
+      ),
+      TweenSequenceItem(
+        tween: Tween(
+          begin: 1.15,
           end: 1.0,
-        ).chain(CurveTween(curve: Curves.elasticOut)),
-        weight: 35,
+        ).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 15,
       ),
       TweenSequenceItem(tween: ConstantTween(1.0), weight: 40),
       TweenSequenceItem(
         tween: Tween(
           begin: 1.0,
-          end: 0.9,
+          end: 0.88,
         ).chain(CurveTween(curve: Curves.easeIn)),
-        weight: 25,
+        weight: 20,
       ),
     ]).animate(_c);
 
     _opacity = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 10),
-      TweenSequenceItem(tween: ConstantTween(1.0), weight: 65),
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 25),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.0), weight: 12),
+      TweenSequenceItem(tween: ConstantTween(1.0), weight: 68),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 0.0), weight: 20),
     ]).animate(_c);
 
     _lift = Tween<double>(
-      begin: 12,
-      end: -46,
+      begin: 20,
+      end: -35,
     ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(_c);
 
-    _tilt = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: -0.12, end: 0.04), weight: 30),
-      TweenSequenceItem(tween: Tween(begin: 0.04, end: 0.0), weight: 70),
-    ]).animate(_c);
-
-    // Emoji pops in with a bounce, slightly after the badge appears.
-    _emojiScale = CurvedAnimation(
+    _iconScale = CurvedAnimation(
       parent: _c,
-      curve: const Interval(0.08, 0.55, curve: Curves.elasticOut),
+      curve: const Interval(0.05, 0.38, curve: Curves.elasticOut),
     );
 
-    // Emoji slides up from below into the centre of the badge.
-    _emojiSlide = Tween<double>(begin: 18, end: 0).animate(
+    _ringScale = Tween<double>(begin: 0.35, end: 1.8).animate(
       CurvedAnimation(
         parent: _c,
-        curve: const Interval(0.05, 0.45, curve: Curves.easeOutBack),
+        curve: const Interval(0.08, 0.55, curve: Curves.easeOutCubic),
       ),
     );
-  }
 
-  late final Animation<double> _emojiScale;
-  late final Animation<double> _emojiSlide;
+    _ringOpacity = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 0.8), weight: 20),
+      TweenSequenceItem(tween: Tween(begin: 0.8, end: 0.0), weight: 80),
+    ]).animate(CurvedAnimation(parent: _c, curve: const Interval(0.05, 0.65)));
+
+    _textScale = Tween<double>(begin: 0.65, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _c,
+        curve: const Interval(0.18, 0.48, curve: Curves.easeOutBack),
+      ),
+    );
+
+    _glow = Tween<double>(begin: 0.3, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _c,
+        curve: const Interval(0.1, 0.65, curve: Curves.easeInOut),
+      ),
+    );
+
+    _rotation = Tween<double>(begin: -0.18, end: 0).animate(
+      CurvedAnimation(
+        parent: _c,
+        curve: const Interval(0.05, 0.4, curve: Curves.easeOutBack),
+      ),
+    );
+
+    _c.forward().whenComplete(() {
+      if (mounted) widget.onDone();
+    });
+  }
 
   @override
   void dispose() {
@@ -2077,27 +2154,85 @@ class _ActionToastState extends State<_ActionToast>
     final p = widget.pop;
     final compact = p.compact;
 
-    final iconBox = compact ? 40.0 : 64.0;
-    final iconSize = compact ? 34.0 : 48.0;
+    final iconBox = compact ? 52.0 : 82.0;
+    final iconSize = compact ? 40.0 : 64.0;
+
     final bigSize = AppFontSize.s(
       context,
-      compact ? 22.0 : (p.big.length > 4 ? 30.0 : 58.0),
+      compact ? 26 : (p.big.length > 4 ? 34 : 58),
     );
 
     return AnimatedBuilder(
       animation: _c,
-      builder: (_, _) {
+      builder: (context, child) {
         return Opacity(
           opacity: _opacity.value.clamp(0.0, 1.0),
           child: Transform.translate(
             offset: Offset(0, _lift.value),
-            child: Transform.rotate(
-              angle: _tilt.value,
-              child: Transform.scale(
-                scale: _scale.value,
-                child: compact
-                    ? _compactBody(p, iconBox, iconSize, bigSize)
-                    : _bigBody(p, iconBox, iconSize, bigSize),
+            child: Transform.scale(
+              scale: _scale.value,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildIcon(p, iconBox, iconSize),
+
+                  const SizedBox(height: 12),
+
+                  Transform.scale(
+                    scale: _textScale.value,
+                    child: Text(
+                      p.big,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: bigSize,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 1.2,
+                        height: 1,
+                        decoration: TextDecoration.none,
+                        shadows: [
+                          Shadow(
+                            color: p.color.withValues(alpha: 0.9),
+                            blurRadius: 18 * _glow.value,
+                          ),
+                          Shadow(
+                            color: p.color.withValues(alpha: 0.5),
+                            blurRadius: 32 * _glow.value,
+                          ),
+                          const Shadow(
+                            color: Colors.black54,
+                            blurRadius: 8,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  if (p.label != null) ...[
+                    const SizedBox(height: 9),
+                    Transform.scale(
+                      scale: _textScale.value,
+                      child: Text(
+                        p.label!.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: compact ? 11 : 14,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2.2,
+                          color: p.color,
+                          shadows: [
+                            Shadow(
+                              color: p.color.withValues(alpha: 0.6),
+                              blurRadius: 12,
+                            ),
+                          ],
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -2106,124 +2241,121 @@ class _ActionToastState extends State<_ActionToast>
     );
   }
 
-  Widget _iconBadge(_ActionPop p, double box, double size) {
-    // U+FE0F forces the coloured emoji form instead of a plain text glyph.
+  Widget _buildIcon(_ActionPop p, double box, double size) {
     final emoji = p.emoji == null
         ? null
         : '${p.emoji!.replaceAll('\uFE0F', '')}\uFE0F';
 
     return SizedBox(
-      width: box,
-      height: box,
-      child: Center(
-        child: emoji != null
-            ? AnimatedBuilder(
-                animation: _c,
-                builder: (_, child) {
-                  return Transform.translate(
-                    offset: Offset(0, _emojiSlide.value),
-                    child: Transform.scale(
-                      scale: _emojiScale.value,
-                      child: child,
-                    ),
-                  );
-                },
-                child: Text(
-                  emoji,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: size,
-                    height: 1.0,
-                    decoration: TextDecoration.none,
-                  ),
-                  textHeightBehavior: const TextHeightBehavior(
-                    applyHeightToFirstAscent: false,
-                    applyHeightToLastDescent: false,
-                  ),
+      width: box * 1.8,
+      height: box * 1.45,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Expanding energy ring.
+          Transform.scale(
+            scale: _ringScale.value,
+            child: Opacity(
+              opacity: (_ringOpacity.value * 0.6).clamp(0.0, 1.0),
+              child: Container(
+                width: box * 0.8,
+                height: box * 0.8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: p.color, width: 2),
                 ),
-              )
-            // No emoji: use the pop's own colour, not the default white icon.
-            : Icon(p.icon, size: size, color: p.color),
-      ),
-    );
-  }
-
-  TextStyle _outlined(double size, Color color) => TextStyle(
-    fontSize: size,
-    fontWeight: FontWeight.w900,
-    letterSpacing: 1.2,
-    color: color,
-    height: 1.0,
-    decoration: TextDecoration.none,
-  );
-
-  Widget _bigBody(_ActionPop p, double box, double iconSize, double bigSize) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _iconBadge(p, box, iconSize),
-        const SizedBox(height: 6),
-        Text(p.big, style: _outlined(bigSize, Colors.white)),
-        if (p.label != null) ...[
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(
-              color: p.color,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Text(
-              p.label!,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: AppFontSize.s(context, 13),
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.6,
-                decoration: TextDecoration.none,
               ),
             ),
           ),
-        ],
-      ],
-    );
-  }
 
-  Widget _compactBody(
-    _ActionPop p,
-    double box,
-    double iconSize,
-    double bigSize,
-  ) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: p.color.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _iconBadge(p, box, iconSize),
-          const SizedBox(width: 10),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(p.big, style: _outlined(bigSize, Colors.white)),
-              if (p.label != null)
-                Text(
-                  p.label!,
-                  style: TextStyle(
+          // Soft radial glow.
+          Container(
+            width: box * 1.15,
+            height: box * 1.15,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: p.color.withValues(alpha: 0.22 * _glow.value),
+                  blurRadius: 35,
+                  spreadRadius: 5,
+                ),
+              ],
+            ),
+          ),
+
+          // Rotating icon entrance.
+          Transform.rotate(
+            angle: _rotation.value,
+            child: Transform.scale(
+              scale: _iconScale.value,
+              child: SizedBox(
+                width: box,
+                height: box,
+                child: Center(
+                  child: emoji != null
+                      ? Text(
+                          emoji,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: size,
+                            height: 1,
+                            decoration: TextDecoration.none,
+                            shadows: [
+                              Shadow(
+                                color: p.color.withValues(alpha: 0.65),
+                                blurRadius: 22,
+                              ),
+                            ],
+                          ),
+                        )
+                      : Icon(
+                          p.icon,
+                          size: size,
+                          color: p.color,
+                          shadows: [
+                            Shadow(
+                              color: p.color.withValues(alpha: 0.8),
+                              blurRadius: 22,
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          ),
+
+          // Small energy particles.
+          ...List.generate(8, (index) {
+            final angle = index * (math.pi / 4);
+            final progress = Curves.easeOut.transform(_c.value.clamp(0.0, 1.0));
+
+            final distance = (box * 0.15) + (box * 0.48 * progress);
+
+            return Transform.translate(
+              offset: Offset(
+                math.cos(angle) * distance,
+                math.sin(angle) * distance,
+              ),
+              child: Opacity(
+                opacity: (1 - progress).clamp(0.0, 1.0),
+                child: Container(
+                  width: index.isEven ? 5 : 3,
+                  height: index.isEven ? 5 : 3,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     color: p.color,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                    decoration: TextDecoration.none,
+                    boxShadow: [
+                      BoxShadow(
+                        color: p.color.withValues(alpha: 0.8),
+                        blurRadius: 8,
+                      ),
+                    ],
                   ),
                 ),
-            ],
-          ),
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -2278,25 +2410,26 @@ class _ComboBannerState extends State<_ComboBanner>
   late final Animation<double> _streakScale;
   late final Animation<double> _streakOpacity;
 
+
   @override
   void initState() {
     super.initState();
 
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1900),
+      duration: const Duration(milliseconds: 1800),
     );
 
-    // Overall visibility.
+    // Overall visibility: smooth entrance, hold and exit.
     _opacity = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(
           begin: 0,
           end: 1,
-        ).chain(CurveTween(curve: Curves.easeOut)),
-        weight: 10,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 12,
       ),
-      TweenSequenceItem(tween: ConstantTween<double>(1), weight: 78),
+      TweenSequenceItem(tween: ConstantTween<double>(1), weight: 76),
       TweenSequenceItem(
         tween: Tween<double>(
           begin: 1,
@@ -2306,106 +2439,103 @@ class _ComboBannerState extends State<_ComboBanner>
       ),
     ]).animate(_c);
 
-    _exitSlide = Tween<double>(begin: 0, end: -12).animate(
+    // Exit movement.
+    _exitSlide = Tween<double>(begin: 0, end: -14).animate(
       CurvedAnimation(
         parent: _c,
         curve: const Interval(0.88, 1.0, curve: Curves.easeInCubic),
       ),
     );
 
-    // Large emoji entrance.
+    // Premium emoji spring entrance.
     _iconScale = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 0.35,
-          end: 1.15,
+          begin: 0.55,
+          end: 1.12,
         ).chain(CurveTween(curve: Curves.easeOutBack)),
-        weight: 75,
+        weight: 65,
       ),
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 1.15,
+          begin: 1.12,
           end: 1.0,
         ).chain(CurveTween(curve: Curves.easeOutCubic)),
-        weight: 25,
+        weight: 35,
       ),
-    ]).animate(CurvedAnimation(parent: _c, curve: const Interval(0.0, 0.25)));
+    ]).animate(CurvedAnimation(parent: _c, curve: const Interval(0.0, 0.27)));
 
-    _iconRotation = Tween<double>(begin: -0.20, end: 0).animate(
-      CurvedAnimation(
-        parent: _c,
-        curve: const Interval(0.0, 0.26, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _iconSlide = Tween<double>(begin: 18, end: 0).animate(
+    _iconRotation = Tween<double>(begin: -0.16, end: 0).animate(
       CurvedAnimation(
         parent: _c,
         curve: const Interval(0.0, 0.24, curve: Curves.easeOutCubic),
       ),
     );
 
-    // Main title entrance.
-    _titleSlide = Tween<double>(begin: 24, end: 0).animate(
+    _iconSlide = Tween<double>(begin: 22, end: 0).animate(
       CurvedAnimation(
         parent: _c,
-        curve: const Interval(0.08, 0.32, curve: Curves.easeOutCubic),
+        curve: const Interval(0.0, 0.24, curve: Curves.easeOutCubic),
       ),
     );
 
-    _titleOpacity = Tween<double>(begin: 0, end: 1).animate(
+    // Main title reveal.
+    _titleSlide = Tween<double>(begin: 16, end: 0).animate(
       CurvedAnimation(
         parent: _c,
-        curve: const Interval(0.08, 0.22, curve: Curves.easeOut),
+        curve: const Interval(0.10, 0.30, curve: Curves.easeOutCubic),
       ),
     );
 
-    _titleScale = Tween<double>(begin: 0.88, end: 1).animate(
+    _titleOpacity = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.10, 0.28, curve: Curves.easeOut),
+    );
+
+    _titleScale = Tween<double>(begin: 0.94, end: 1.0).animate(
       CurvedAnimation(
         parent: _c,
-        curve: const Interval(0.08, 0.30, curve: Curves.easeOutCubic),
+        curve: const Interval(0.10, 0.30, curve: Curves.easeOutCubic),
       ),
     );
 
-    // Subtitle entrance.
+    // Subtitle reveal.
     _subtitleSlide = Tween<double>(begin: 10, end: 0).animate(
       CurvedAnimation(
         parent: _c,
-        curve: const Interval(0.17, 0.36, curve: Curves.easeOutCubic),
+        curve: const Interval(0.20, 0.36, curve: Curves.easeOutCubic),
       ),
     );
 
-    _subtitleOpacity = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _c,
-        curve: const Interval(0.17, 0.30, curve: Curves.easeOut),
-      ),
+    _subtitleOpacity = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.20, 0.36, curve: Curves.easeOut),
     );
 
-    // Combo count entrance.
+    // Combo streak counter entrance.
     _streakScale = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(
           begin: 0.65,
-          end: 1.12,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          end: 1.15,
+        ).chain(CurveTween(curve: Curves.easeOutBack)),
         weight: 70,
       ),
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 1.12,
-          end: 1,
+          begin: 1.15,
+          end: 1.0,
         ).chain(CurveTween(curve: Curves.easeOutCubic)),
         weight: 30,
       ),
-    ]).animate(CurvedAnimation(parent: _c, curve: const Interval(0.22, 0.43)));
+    ]).animate(CurvedAnimation(parent: _c, curve: const Interval(0.24, 0.43)));
 
-    _streakOpacity = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _c,
-        curve: const Interval(0.22, 0.34, curve: Curves.easeOut),
-      ),
+    _streakOpacity = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.24, 0.36, curve: Curves.easeOut),
     );
+
+    // Soft accent glow.
 
     _c.forward().whenComplete(() {
       if (mounted) {
@@ -2437,7 +2567,7 @@ class _ComboBannerState extends State<_ComboBanner>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  // Large animated emoji
+                  // Animated emoji.
                   Transform.translate(
                     offset: Offset(0, _iconSlide.value),
                     child: Transform.rotate(
@@ -2458,7 +2588,7 @@ class _ComboBannerState extends State<_ComboBanner>
 
                   const SizedBox(width: 14),
 
-                  // Title + subtitle
+                  // Title and subtitle.
                   Flexible(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -2498,7 +2628,9 @@ class _ComboBannerState extends State<_ComboBanner>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  m.streak > 1 ? 'combo_streak'.tr : 'perfect_move'.tr,
+                                  m.streak > 1
+                                      ? 'combo_streak'.tr
+                                      : 'perfect_move'.tr,
                                   style: TextStyle(
                                     color: accent.withValues(alpha: 0.80),
                                     fontSize: AppFontSize.s(context, 10),
@@ -2523,7 +2655,7 @@ class _ComboBannerState extends State<_ComboBanner>
 
                                   const SizedBox(width: 10),
 
-                                  // Animated streak number
+                                  // Animated streak number.
                                   Opacity(
                                     opacity: _streakOpacity.value.clamp(
                                       0.0,
@@ -2562,8 +2694,10 @@ class _ComboBannerState extends State<_ComboBanner>
   }
 }
 
-// COIN BURST (center)
 // =============================================================================
+// COIN BURST — PREMIUM SMOOTH ANIMATION
+// =============================================================================
+
 class _CoinBurstData {
   final int id;
   final int coins;
@@ -2583,28 +2717,38 @@ class _CoinBurst extends StatefulWidget {
 
 class _CoinBurstState extends State<_CoinBurst>
     with SingleTickerProviderStateMixin {
-  static const _gold = Color(0xFFFFC857);
-  static const int _particles = 10;
+  static const Color _gold = Color(0xFFFFC857);
+  static const Color _goldLight = Color(0xFFFFE6A0);
 
-  late final AnimationController _c;
+  static const int _particles = 10;
+  static const double _pi2 = math.pi * 2;
+
+  late final AnimationController _controller;
+
+  double _interval(double start, double end, Curve curve) {
+    final value = ((_controller.value - start) / (end - start)).clamp(0.0, 1.0);
+    return curve.transform(value);
+  }
 
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(
+
+    _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..forward().whenComplete(widget.onDone);
+      duration: const Duration(milliseconds: 1250),
+    );
+
+    _controller.forward().whenComplete(() {
+      if (mounted) widget.onDone();
+    });
   }
 
   @override
   void dispose() {
-    _c.dispose();
+    _controller.dispose();
     super.dispose();
   }
-
-  double _seg(double a, double b, Curve curve) =>
-      curve.transform(((_c.value - a) / (b - a)).clamp(0.0, 1.0));
 
   @override
   Widget build(BuildContext context) {
@@ -2612,104 +2756,106 @@ class _CoinBurstState extends State<_CoinBurst>
       width: 240,
       height: 240,
       child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, _) {
-          final t = _c.value;
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value;
 
-          // Whole effect fades out at the end.
-          final fade = t > 0.78 ? (1 - (t - 0.78) / 0.22) : 1.0;
+          // Smooth entrance and exit.
+          final entrance = _interval(0.0, 0.30, Curves.easeOutBack);
 
-          final mainScale = _seg(0.0, 0.40, Curves.elasticOut);
-          final spin = _seg(0.0, 0.65, Curves.easeOutCubic) * math.pi * 4;
-          final lift = -_seg(0.0, 1.0, Curves.easeOutCubic) * 26;
-          final burst = _seg(0.12, 0.80, Curves.easeOutCubic);
-          final textIn = _seg(0.20, 0.50, Curves.easeOutBack);
+          final fade = (1.0 - _interval(0.76, 1.0, Curves.easeInCubic)).clamp(
+            0.0,
+            1.0,
+          );
+
+          // Coin movement.
+          final rotation =
+              _interval(0.0, 0.70, Curves.easeOutCubic) * _pi2 * 1.5;
+
+          final lift = -_interval(0.10, 0.90, Curves.easeOutCubic) * 22;
+
+          // Particle explosion.
+          final burst = _interval(0.12, 0.78, Curves.easeOutCubic);
+
+          // Text entrance.
+          final textScale = _interval(0.20, 0.46, Curves.easeOutBack);
+
+          // Gentle glow pulse.
+          final glowPulse = 0.92 + math.sin(t * math.pi * 3) * 0.08;
 
           return Opacity(
-            opacity: fade.clamp(0.0, 1.0),
+            opacity: fade,
             child: Stack(
               alignment: Alignment.center,
               clipBehavior: Clip.none,
               children: [
-                // Soft golden glow
-                Container(
-                  width: 150 * mainScale,
-                  height: 150 * mainScale,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        _gold.withValues(alpha: 0.45),
-                        _gold.withValues(alpha: 0),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Small coins flying outward
-                for (var i = 0; i < _particles; i++)
-                  Builder(
-                    builder: (_) {
-                      final angle = (i / _particles) * 2 * math.pi;
-                      final dist = (70 + (i.isEven ? 30 : 0)) * burst;
-                      final size = i.isEven ? 22.0 : 16.0;
-
-                      return Transform.translate(
-                        offset: Offset(
-                          math.cos(angle) * dist,
-                          math.sin(angle) * dist + lift,
-                        ),
-                        child: Opacity(
-                          opacity: (1 - burst).clamp(0.0, 1.0),
-                          child: Transform.rotate(
-                            angle: angle + burst * math.pi,
-                            child: Icon(
-                              Icons.monetization_on_rounded,
-                              color: _gold,
-                              size: size,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-
-                // Main spinning coin
-                Transform.translate(
-                  offset: Offset(0, lift),
-                  child: Transform.scale(
-                    scale: mainScale,
-                    child: Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()
-                        ..setEntry(3, 2, 0.002)
-                        ..rotateY(spin),
-                      child: const Icon(
-                        Icons.monetization_on_rounded,
-                        color: _gold,
-                        size: 88,
-                        shadows: [
-                          Shadow(color: Color(0x66FF9A00), blurRadius: 18),
+                // ---------------------------------------------------------
+                // GOLDEN GLOW
+                // ---------------------------------------------------------
+                Transform.scale(
+                  scale: entrance * glowPulse,
+                  child: Container(
+                    width: 160,
+                    height: 160,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          _gold.withValues(alpha: 0.30),
+                          _gold.withValues(alpha: 0.12),
+                          _gold.withValues(alpha: 0.0),
                         ],
                       ),
                     ),
                   ),
                 ),
 
-                // +N text
+                // ---------------------------------------------------------
+                // OUTWARD FLYING COINS
+                // ---------------------------------------------------------
+                for (int i = 0; i < _particles; i++)
+                  _buildParticle(i, burst, lift),
+
+                // ---------------------------------------------------------
+                // MAIN COIN
+                // ---------------------------------------------------------
                 Transform.translate(
-                  offset: Offset(0, 66 + lift),
+                  offset: Offset(0, lift),
                   child: Transform.scale(
-                    scale: textIn,
+                    scale: entrance,
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()
+                        ..setEntry(3, 2, 0.0015)
+                        ..rotateY(rotation),
+                      child: const Icon(
+                        Icons.monetization_on_rounded,
+                        color: _gold,
+                        size: 88,
+                        shadows: [
+                          Shadow(color: Color(0x66FF9A00), blurRadius: 20),
+                          Shadow(color: Color(0x44FFFFFF), blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                // ---------------------------------------------------------
+                // COIN REWARD TEXT
+                // ---------------------------------------------------------
+                Transform.translate(
+                  offset: Offset(0, 68 + lift),
+                  child: Transform.scale(
+                    scale: textScale,
                     child: Text(
                       '+${widget.data.coins}',
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
-                        fontSize: AppFontSize.s(context, 34),
+                        fontSize: 34,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.2,
-                        decoration: TextDecoration.none,
-                        shadows: const [
+                        shadows: [
                           Shadow(color: Color(0xFFFF9A00), blurRadius: 12),
                           Shadow(color: Colors.black38, blurRadius: 4),
                         ],
@@ -2721,6 +2867,38 @@ class _CoinBurstState extends State<_CoinBurst>
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildParticle(int index, double burst, double lift) {
+    final angle = (index / _particles) * _pi2;
+
+    final delay = (index % 3) * 0.035;
+
+    final progress = ((burst - delay) / (1.0 - delay)).clamp(0.0, 1.0);
+
+    final distance = (index.isEven ? 94.0 : 70.0) * progress;
+
+    final size = index.isEven ? 20.0 : 15.0;
+
+    final opacity = (1.0 - progress).clamp(0.0, 1.0);
+
+    return Transform.translate(
+      offset: Offset(
+        math.cos(angle) * distance,
+        math.sin(angle) * distance + lift * progress,
+      ),
+      child: Opacity(
+        opacity: opacity,
+        child: Transform.rotate(
+          angle: angle + progress * math.pi,
+          child: Icon(
+            Icons.monetization_on_rounded,
+            color: index.isEven ? _gold : _goldLight,
+            size: size,
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../../widgets/shimmer/native_ad_shimmer.dart';
 import 'ad_config.dart';
 
 /// A self-loading native ad card. Collapses to nothing if ads are
@@ -97,8 +98,17 @@ class _NativeAdServiceState extends State<NativeAdService> {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed || !_loaded || _ad == null) {
+    if (_failed) {
       return const SizedBox.shrink();
+    }
+
+    if (!_loaded || _ad == null) {
+      return NativeAdShimmer(
+        accent: widget.accent,
+        isDark: widget.isDark,
+        surface: widget.surface,
+        height: 336,
+      );
     }
 
     const radius = 28.0;
@@ -108,13 +118,10 @@ class _NativeAdServiceState extends State<NativeAdService> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
         child: Container(
-          // Painted ABOVE the native ad view, so the border stays visible.
           foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
             border: Border.all(
-              color: widget.accent.withValues(
-                alpha: widget.isDark ? 0.20 : 0.20,
-              ),
+              color: widget.accent.withValues(alpha: 0.20),
               width: 1,
             ),
           ),

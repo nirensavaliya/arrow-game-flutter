@@ -197,7 +197,9 @@ class _ResultDialogState extends State<ResultDialog>
       curve: Interval(a, b, curve: curve),
     );
   }
+
   double _fs(double size) => AppFontSize.s(context, size);
+
   @override
   Widget build(BuildContext context) {
     final won = widget.won;
@@ -210,22 +212,22 @@ class _ResultDialogState extends State<ResultDialog>
     final title = widget.title.isNotEmpty
         ? widget.title
         : (won
-        ? 'result_level_cleared'.tr
-        : (timeUp
-        ? 'result_times_up'.tr
-        : (limit
-        ? 'result_limit_reached'.tr
-        : 'result_out_of_lives'.tr)));
+              ? 'result_level_cleared'.tr
+              : (timeUp
+                    ? 'result_times_up'.tr
+                    : (limit
+                          ? 'result_limit_reached'.tr
+                          : 'result_out_of_lives'.tr)));
 
     final message = widget.message.isNotEmpty
         ? widget.message
         : (won
-        ? 'result_msg_won'.tr
-        : (timeUp
-        ? 'result_msg_time'.tr
-        : (limit
-        ? 'result_msg_limit_default'.tr
-        : 'result_msg_lives'.tr)));
+              ? 'result_msg_won'.tr
+              : (timeUp
+                    ? 'result_msg_time'.tr
+                    : (limit
+                          ? 'result_msg_limit_default'.tr
+                          : 'result_msg_lives'.tr)));
 
     final primary = widget.primaryLabel.isNotEmpty
         ? widget.primaryLabel
@@ -244,10 +246,11 @@ class _ResultDialogState extends State<ResultDialog>
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
               child: ColoredBox(
-                color: (_isDark
-                    ? const Color(0xFF0B0D20)
-                    : const Color(0xFF1B2233))
-                    .withValues(alpha: 0.55),
+                color:
+                    (_isDark
+                            ? const Color(0xFF0B0D20)
+                            : const Color(0xFF1B2233))
+                        .withValues(alpha: 0.55),
               ),
             ),
           ),
@@ -620,8 +623,8 @@ class _ResultDialogState extends State<ResultDialog>
 
   Widget _stars() {
     const sizes = [32.0, 42.0, 54.0, 42.0, 32.0];
-    const lift = [0.0, 8.0, 14.0, 8.0, 0.0];
-    const tilt = [-0.30, -0.15, 0.0, 0.15, 0.30];
+    const lift = [0.0, 18.0, 24.0, 18.0, 0.0];
+    const tilt = [-0.45, -0.25, 0.0, 0.25, 0.45];
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -908,45 +911,109 @@ class _ConfettiPainter extends CustomPainter {
   final List<_Shot> shots;
   final double elapsed;
 
-  static const _burstLife = 2.8;
-  static const _gravity = 1300.0;
-  static const _fallStart = 1.3;
-  static const _fallCycle = 4.0;
+  static const double _burstLife = 2.8;
+  static const double _gravity = 1300.0;
+  static const double _fallStart = 1.3;
+  static const double _fallCycle = 4.0;
+
+  static const Color _gold = Color(0xFFFFD45C);
+  static const Color _goldLight = Color(0xFFFFF1B0);
+
+  static final Paint _ribbonPaint = Paint()..isAntiAlias = true;
+
+  static final Paint _sparkPaint = Paint()..isAntiAlias = true;
+
+  static final Paint _flashPaint = Paint()..isAntiAlias = true;
 
   _ConfettiPainter(this.particles, this.shots, this.elapsed);
 
   @override
   void paint(Canvas canvas, Size size) {
+    _drawInitialFlash(canvas, size);
+
+    // --------------------------------------------------
+    // 1. REFINED FIRECRACKER BURST
+    // --------------------------------------------------
     if (elapsed < _burstLife + 0.4) {
       for (final p in shots) {
         final s = elapsed - p.delay;
 
         if (s <= 0 || s >= _burstLife) continue;
 
-        final x = size.width * p.ox + math.cos(p.angle) * p.speed * s;
+        final originX = size.width * p.ox;
+        final originY = size.height + 10;
+
+        // Natural air resistance.
+        final drag = (1 - math.exp(-0.16 * s)) / 0.16;
+
+        final x = originX + math.cos(p.angle) * p.speed * drag;
 
         final y =
-            size.height +
-            10 +
-            math.sin(p.angle) * p.speed * s +
+            originY +
+            math.sin(p.angle) * p.speed * drag +
             0.5 * _gravity * s * s;
 
         final life = s / _burstLife;
-        final opacity = life < 0.7 ? 1.0 : (1 - life) / 0.3;
+        final opacity = life < 0.65 ? 1.0 : ((1 - life) / 0.35).clamp(0.0, 1.0);
 
         canvas.save();
         canvas.translate(x, y);
+
         canvas.rotate(p.angle + math.pi / 2 + s * (p.spin - 5) * 1.2);
-        canvas.scale(
-          1,
-          math.cos(s * p.spin * 0.5 * math.pi * 2).abs().clamp(0.15, 1.0),
-        );
+
+        canvas.scale(1, math.cos(s * p.spin * math.pi).abs().clamp(0.15, 1.0));
 
         _drawRibbon(canvas, p.color, p.size, opacity);
+
         canvas.restore();
+
+        // Golden particles ONLY during initial burst.
+        if (life < 0.85) {
+          final sparkle = (math.sin(s * 22 + p.spin * 5) + 1) * 0.5;
+
+          if (sparkle > 0.35) {
+            _drawGoldSparkle(
+              canvas,
+              Offset(x, y),
+              opacity * sparkle,
+              2.0 + p.size * 0.35,
+            );
+          }
+        }
       }
     }
 
+    // --------------------------------------------------
+    // 2. INITIAL GOLDEN PARTICLE EXPLOSION
+    // --------------------------------------------------
+    if (elapsed < 1.15) {
+      for (final p in shots) {
+        final t = elapsed - p.delay * 0.5;
+
+        if (t <= 0 || t > 1.15) continue;
+
+        final progress = (t / 1.15).clamp(0.0, 1.0);
+
+        final distance = p.speed * 0.75 * progress;
+
+        final x = size.width * p.ox + math.cos(p.angle) * distance;
+
+        final y =
+            size.height * 0.88 +
+            math.sin(p.angle) * distance +
+            250 * progress * progress;
+
+        final opacity = (1 - progress).clamp(0.0, 1.0);
+
+        if (opacity > 0.05) {
+          _drawGoldSparkle(canvas, Offset(x, y), opacity, 2.5 + p.size * 0.3);
+        }
+      }
+    }
+
+    // --------------------------------------------------
+    // 3. CONTINUOUS FALLING RIBBONS
+    // --------------------------------------------------
     final f = elapsed - _fallStart;
 
     if (f > 0) {
@@ -968,19 +1035,82 @@ class _ConfettiPainter extends CustomPainter {
 
         canvas.save();
         canvas.translate(x, y);
+
         canvas.rotate(math.sin(lt * math.pi * 2 * p.sway) * 0.8);
+
         canvas.scale(
           1,
           math.cos(lt * p.spin * math.pi * 2).abs().clamp(0.15, 1.0),
         );
 
         _drawRibbon(canvas, p.color, p.size, opacity);
+
         canvas.restore();
       }
     }
   }
 
+  // --------------------------------------------------
+  // INITIAL GOLDEN FLASH
+  // --------------------------------------------------
+  void _drawInitialFlash(Canvas canvas, Size size) {
+    if (elapsed < 0 || elapsed > 0.35) return;
+
+    final progress = elapsed / 0.35;
+
+    final opacity = (1 - progress) * 0.22;
+    final radius = 20 + progress * size.width * 0.45;
+
+    _flashPaint.color = _gold.withValues(alpha: opacity);
+
+    canvas.drawCircle(
+      Offset(size.width * 0.5, size.height * 0.88),
+      radius,
+      _flashPaint,
+    );
+  }
+
+  // --------------------------------------------------
+  // GOLDEN STAR SPARKLE
+  // --------------------------------------------------
+  void _drawGoldSparkle(
+    Canvas canvas,
+    Offset position,
+    double opacity,
+    double radius,
+  ) {
+    if (opacity <= 0.03) return;
+
+    _sparkPaint.color = _gold.withValues(alpha: opacity.clamp(0.0, 1.0));
+
+    final path = Path()
+      ..moveTo(position.dx, position.dy - radius)
+      ..lineTo(position.dx + radius * 0.18, position.dy - radius * 0.18)
+      ..lineTo(position.dx + radius, position.dy)
+      ..lineTo(position.dx + radius * 0.18, position.dy + radius * 0.18)
+      ..lineTo(position.dx, position.dy + radius)
+      ..lineTo(position.dx - radius * 0.18, position.dy + radius * 0.18)
+      ..lineTo(position.dx - radius, position.dy)
+      ..lineTo(position.dx - radius * 0.18, position.dy - radius * 0.18)
+      ..close();
+
+    canvas.drawPath(path, _sparkPaint);
+
+    _sparkPaint.color = _goldLight.withValues(
+      alpha: (opacity * 0.8).clamp(0.0, 1.0),
+    );
+
+    canvas.drawCircle(position, radius * 0.22, _sparkPaint);
+  }
+
+  // --------------------------------------------------
+  // RIBBON
+  // --------------------------------------------------
   void _drawRibbon(Canvas canvas, Color color, double size, double opacity) {
+    if (opacity <= 0.01) return;
+
+    _ribbonPaint.color = color.withValues(alpha: opacity.clamp(0.0, 1.0));
+
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
@@ -990,12 +1120,14 @@ class _ConfettiPainter extends CustomPainter {
         ),
         const Radius.circular(2),
       ),
-      Paint()..color = color.withValues(alpha: opacity.clamp(0.0, 1.0)),
+      _ribbonPaint,
     );
   }
 
   @override
   bool shouldRepaint(covariant _ConfettiPainter old) {
-    return old.elapsed != elapsed;
+    return old.elapsed != elapsed ||
+        old.particles != particles ||
+        old.shots != shots;
   }
 }
