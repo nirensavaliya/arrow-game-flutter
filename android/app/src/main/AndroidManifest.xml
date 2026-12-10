@@ -6,10 +6,12 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         android:allowBackup="false">
-
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${ADMOB_APP_ID}" />
+<!--        <meta-data-->
+<!--            android:name="com.google.android.gms.ads.APPLICATION_ID"-->
+<!--            android:value="ca-app-pub-3940256099942544~3347511713" />-->
         <!--        android:value="ca-app-pub-8276151743249682~2614939400" /> &lt;!&ndash;Arrow space Ads Unit for main: &ndash;&gt;-->
         <activity
             android:name=".MainActivity"

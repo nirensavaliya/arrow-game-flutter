@@ -56,7 +56,7 @@ class BannerAdManager {
 
     try {
       final size = s.size ??
-          await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(width);
+          await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
 
       if (size == null) {
         debugPrint('BANNER[$placement]: adaptive size is null');

@@ -45,10 +45,19 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            manifestPlaceholders["ADMOB_APP_ID"] =
+                "ca-app-pub-3940256099942544~3347511713"
+        }
+
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
+
+            manifestPlaceholders["ADMOB_APP_ID"] =
+                "ca-app-pub-8276151743249682~2614939400"
+
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
