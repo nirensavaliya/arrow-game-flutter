@@ -43,7 +43,8 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _navigationStarted = false;
   bool _videoInitializationStarted = false;
 
-  final InterstitialAdService _interstitialAdService = InterstitialAdService();
+  final InterstitialAdService _interstitialAdService =
+      InterstitialAdService.instance;
 
   String get _videoPath => _isLightTheme ? _lightVideoPath : _darkVideoPath;
 
@@ -198,8 +199,10 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 
-      debugPrint('Splash: Waiting 5 seconds for interstitial ad.');
-      await Future.delayed(const Duration(seconds: 5));
+      // Wait only as long as needed: show as soon as the ad is ready,
+      // give up after 5 seconds (it stays cached for the next placement).
+      debugPrint('Splash: Waiting up to 5 seconds for interstitial ad.');
+      await _interstitialAdService.waitUntilReady(const Duration(seconds: 5));
 
       if (!mounted) return;
 

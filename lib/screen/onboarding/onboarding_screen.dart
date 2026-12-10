@@ -17,7 +17,8 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
-  final InterstitialAdService _interstitialAdService = InterstitialAdService();
+  final InterstitialAdService _interstitialAdService =
+      InterstitialAdService.instance;
 
   late final ThemeController _themeController;
 

@@ -14,6 +14,7 @@ import '../../painter/grid_lines_painter.dart';
 import '../../painter/arrow_painter.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
+import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/remote_config_service.dart';
@@ -117,8 +118,21 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   late final AnimationController _shakeController;
   late final AnimationController _drawController;
   late final AnimationController _ambientController;
-  late final RewardedAdService _rewardedAdService;
-  late final InterstitialAdService _interstitialAdService;
+  // Shared app-wide ad instances: preloaded ads survive leaving this screen.
+  final InterstitialAdService _interstitialAdService =
+      InterstitialAdService.instance;
+
+  /// Timed Challenge + Speed Run use the timer unit, Normal the standard one
+  /// (hint / restart / continue).
+  RewardedAdService get _rewardedAdService => RewardedAdService.of(
+    (_mode == GameMode.timedChallenge || _mode == GameMode.speedRun)
+        ? RewardedPlacement.timer
+        : RewardedPlacement.standard,
+  );
+
+  /// Coin multiplier after a win (all modes) uses its own unit.
+  RewardedAdService get _bonusAdService =>
+      RewardedAdService.of(RewardedPlacement.bonus);
 
   late int _prevWrongClicks;
 
@@ -871,7 +885,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     _tapFeedback();
 
-    _rewardedAdService.showAd(
+    _bonusAdService.showAd(
       onRewardEarned: () {
         if (!mounted) return;
         c.claimBonusCoins(multiplier);
@@ -892,13 +906,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _rewardedAdService = RewardedAdService();
-    _interstitialAdService = InterstitialAdService();
+    _readArguments(); // sets _mode, which picks the rewarded unit
 
+    // Only preloads if nothing is cached already (no duplicate requests).
     final c0 = Get.find<GameController>();
-    if (c0.canShowRewarded) _rewardedAdService.loadAd();
+    if (c0.canShowRewardedForHint ||
+        c0.canShowRewardedForRestart ||
+        c0.canShowRewardedForContinue) {
+      _rewardedAdService.loadAd();
+    }
+    if (c0.canShowRewardedForBonus) _bonusAdService.loadAd();
     if (c0.canShowInterstitialAfterLevel) _interstitialAdService.loadAd();
-    _readArguments();
 
     _entranceController = AnimationController(
       vsync: this,
@@ -1046,8 +1064,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _zoomController.dispose();
     _tc.dispose();
     _entranceController.dispose();
-    _rewardedAdService.dispose();
-    _interstitialAdService.dispose();
     _hintWorker?.dispose();
     _hintController.dispose();
     ShowcaseView.get().unregister();

@@ -27,6 +27,16 @@ class AppOpenAdService {
   /// pop an app open ad on top.
   bool suppress = false;
 
+  /// Lifts [suppress] a moment after a full-screen ad closes, so the
+  /// "foreground" event that the dismissal (or the return from an ad
+  /// click) fires is still ignored.
+  void releaseSuppress() {
+    Future.delayed(const Duration(seconds: 2), () {
+      suppress = false;
+      _backgroundedAt = null;
+    });
+  }
+
   /// Call once after MobileAds.instance.initialize() and
   /// RemoteConfigService.initialize().
   void start() {
@@ -58,12 +68,14 @@ class AppOpenAdService {
   void _onResume() {
     final rc = RemoteConfigService.instance;
 
+    // Always consume the background timestamp first, so a resume that is
+    // skipped (ad showing / suppressed) cannot leave a stale value behind.
+    final bgAt = _backgroundedAt;
+    _backgroundedAt = null;
+
     // Re-check Remote Config at the moment of showing.
     if (!AdConfig.appOpenEnabled) return;
     if (_isShowing || suppress) return;
-
-    final bgAt = _backgroundedAt;
-    _backgroundedAt = null;
     if (bgAt == null) return;
 
     if (DateTime.now().difference(bgAt).inSeconds <

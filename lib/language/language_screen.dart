@@ -135,6 +135,7 @@ class LanguageScreen extends StatelessWidget {
                         // Big native ad card goes after the last language.
                         if (showAd && index == _languages.length) {
                           return NativeAdService(
+                            placement: 'language',
                             accent: _accent,
                             isDark: isDark,
                             surface: surface,

@@ -373,6 +373,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                     if (showAd) ...[
                       const SizedBox(height: 10),
                       NativeAdService(
+                        placement: 'game_intro',
                         accent: accent,
                         isDark: _isDark,
                         surface: _surface,

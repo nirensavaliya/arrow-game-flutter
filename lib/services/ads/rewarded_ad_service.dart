@@ -2,46 +2,57 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'ad_config.dart';
+import 'app_open_ad_service.dart';
 
+/// One shared rewarded ad per [RewardedPlacement] for the whole app.
+/// A preloaded ad survives screen changes, so leaving and re-entering the
+/// game screen does not fire a new request.
 class RewardedAdService {
-  RewardedAdService({this.placement = RewardedPlacement.standard});
+  RewardedAdService._(this.placement);
+
+  static final Map<RewardedPlacement, RewardedAdService> _instances = {};
+
+  static RewardedAdService of(RewardedPlacement placement) =>
+      _instances.putIfAbsent(placement, () => RewardedAdService._(placement));
+
+  /// AdMob rewarded ads are valid for 1 hour; drop them a bit earlier.
+  static const Duration _adExpiry = Duration(minutes: 55);
 
   final RewardedPlacement placement;
 
   RewardedAd? _rewardedAd;
+  DateTime? _loadedAt;
   bool _isLoading = false;
   bool _isShowing = false;
 
-  bool get isReady => _rewardedAd != null;
+  bool get isReady =>
+      _rewardedAd != null &&
+      _loadedAt != null &&
+      DateTime.now().difference(_loadedAt!) < _adExpiry;
 
   String get _adUnitId => AdConfig.rewardedIdFor(placement);
 
   // Tracks which unit ID the loaded ad belongs to, so a Remote Config
-  // flip between test/real IDs triggers a reload.
+  // change triggers a reload.
   String? _loadedAdUnitId;
 
   void loadAd() {
-    if (_isLoading || _rewardedAd != null || _isShowing) return;
-
-    // ads_enabled — master switch. Also disposes a stale preloaded ad
-    // if ads were turned off remotely.
-    if (!AdConfig.adsEnabled) {
-      _rewardedAd?.dispose();
-      _rewardedAd = null;
+    if (!AdConfig.rewardedEnabled) {
+      dispose();
       return;
     }
 
     final id = _adUnitId;
     if (id.isEmpty) return;
 
-    // Remote Config changed test/real mode → reload with the new ID.
-    if (_loadedAdUnitId != null && _loadedAdUnitId != id) {
-      _rewardedAd?.dispose();
-      _rewardedAd = null;
-    }
+    // Unit ID changed, or the cached ad expired → drop it.
+    if (_rewardedAd != null && (_loadedAdUnitId != id || !isReady)) dispose();
+
+    if (_isLoading || _rewardedAd != null || _isShowing) return;
 
     _isLoading = true;
     _loadedAdUnitId = id;
+    debugPrint('REWARDED[${placement.name}]: request started');
 
     RewardedAd.load(
       adUnitId: id,
@@ -50,11 +61,12 @@ class RewardedAdService {
         onAdLoaded: (ad) {
           _isLoading = false;
           _rewardedAd = ad;
-          debugPrint('Rewarded ad ready');
+          _loadedAt = DateTime.now();
+          debugPrint('REWARDED[${placement.name}]: ready');
         },
         onAdFailedToLoad: (error) {
           _isLoading = false;
-          debugPrint('Rewarded ad load failed: $error');
+          debugPrint('REWARDED[${placement.name}]: load failed: $error');
         },
       ),
     );
@@ -67,79 +79,69 @@ class RewardedAdService {
   }) {
     if (_isShowing) return;
 
-    // Master switch checked at show-time too: a preloaded rewarded ad
-    // must not appear (or grant rewards) after ads were disabled remotely.
-    if (!AdConfig.adsEnabled) {
-      _rewardedAd?.dispose();
-      _rewardedAd = null;
-      _loadedAdUnitId = null;
+    // Checked at show-time too: a preloaded rewarded ad must not appear
+    // (or grant rewards) after ads were disabled remotely.
+    if (!AdConfig.rewardedEnabled) {
+      dispose();
       onUnavailable();
       return;
     }
 
-    final ad = _rewardedAd;
-
-    if (ad == null) {
+    if (!isReady) {
       onUnavailable();
       loadAd();
       return;
     }
 
+    final ad = _rewardedAd!;
     _rewardedAd = null;
+    _loadedAt = null;
     _isShowing = true;
+    AppOpenAdService.instance.suppress = true;
 
     var rewardEarned = false;
-    var rewardCallbackCalled = false;
+
+    void finish() {
+      _isShowing = false;
+      AppOpenAdService.instance.releaseSuppress();
+      loadAd(); // preload the next one
+    }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        _isShowing = false;
-        loadAd();
-
-        if (!rewardEarned) {
-          onClosedWithoutReward?.call();
-        }
+        finish();
+        if (!rewardEarned) onClosedWithoutReward?.call();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
+        debugPrint('REWARDED[${placement.name}]: failed to show: $error');
         ad.dispose();
-        _isShowing = false;
-        loadAd();
-
-        if (!rewardEarned) {
-          onUnavailable();
-        }
+        finish();
+        if (!rewardEarned) onUnavailable();
       },
     );
 
     ad.show(
       onUserEarnedReward: (ad, reward) {
-        if (rewardCallbackCalled) return;
-
+        if (rewardEarned) return;
         rewardEarned = true;
-        rewardCallbackCalled = true;
         onRewardEarned();
       },
     );
   }
 
-  /// Call after Remote Config values change (e.g. app resumed and
-  /// fetchAndActivate() returned true) to drop stale ads and reload
-  /// with the correct test/real ID.
+  /// Call after Remote Config values change to drop stale ads and reload
+  /// with the correct ID.
   void onRemoteConfigUpdated() {
     final id = _adUnitId;
 
-    // Ads turned off → drop everything.
-    if (!AdConfig.adsEnabled || id.isEmpty) {
+    if (!AdConfig.rewardedEnabled || id.isEmpty) {
       dispose();
-      _loadedAdUnitId = null;
       return;
     }
 
-    // ID mode changed (test ↔ real) → reload with the new ID.
     if (_loadedAdUnitId != null && _loadedAdUnitId != id) {
       dispose();
-      _loadedAdUnitId = null;
       loadAd();
     }
   }
@@ -147,5 +149,7 @@ class RewardedAdService {
   void dispose() {
     _rewardedAd?.dispose();
     _rewardedAd = null;
+    _loadedAt = null;
+    _loadedAdUnitId = null;
   }
 }

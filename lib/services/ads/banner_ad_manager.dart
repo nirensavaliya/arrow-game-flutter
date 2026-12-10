@@ -10,6 +10,7 @@ class BannerSlot {
   BannerAd? ad;
   AdSize? size;
   DateTime? lastFailAt;
+  DateTime? loadedAt;
 }
 
 class BannerAdManager {
@@ -18,6 +19,12 @@ class BannerAdManager {
 
   // Fail hone ke baad itne time tak naya request nahi jayega.
   static const Duration _cooldown = Duration(seconds: 20);
+
+  // A loaded banner is reused when the same screen re-opens within this
+  // window, instead of firing a new request on every screen open.
+  // (While visible, AdMob's own refresh rate — set in the AdMob console —
+  // keeps refreshing it.)
+  static const Duration _reuseWindow = Duration(minutes: 3);
 
   final Map<String, BannerSlot> _slots = {};
 
@@ -32,18 +39,24 @@ class BannerAdManager {
 
     final s = slot(placement);
 
-    // Loaded ad reuse hoga.
+    // Loaded ad reuse hoga (jo bahu junu na hoy).
     if (s.ad != null && s.state.value == BannerState.loaded) {
-      debugPrint('BANNER[$placement]: cached ad reused');
-      return;
+      final at = s.loadedAt;
+      if (at != null && DateTime.now().difference(at) < _reuseWindow) {
+        debugPrint('BANNER[$placement]: cached ad reused');
+        return;
+      }
+      s.ad?.dispose();
+      s.ad = null;
+      s.state.value = BannerState.idle;
     }
     if (s.state.value == BannerState.loading) return;
 
-    // final last = s.lastFailAt;
-    // if (last != null && DateTime.now().difference(last) < _cooldown) {
-    //   debugPrint('BANNER[$placement]: cooldown active, request skipped');
-    //   return;
-    // }
+    final last = s.lastFailAt;
+    if (last != null && DateTime.now().difference(last) < _cooldown) {
+      debugPrint('BANNER[$placement]: cooldown active, request skipped');
+      return;
+    }
 
     await _request(placement, width);
   }
@@ -73,6 +86,7 @@ class BannerAdManager {
           onAdLoaded: (ad) {
             s.ad = ad as BannerAd;
             s.lastFailAt = null;
+            s.loadedAt = DateTime.now();
             s.state.value = BannerState.loaded;
             debugPrint('BANNER[$placement]: ✅ LOADED SUCCESSFULLY '
                 '(${size.width}x${size.height}, '
@@ -113,12 +127,10 @@ class BannerAdManager {
     s?.state.dispose();
   }
 
-  /// Screen band hone par ad dispose karo, taaki next entry par fresh request jaye.
+  /// Screen band thay tyare call thay. Ad dispose NATHI thatu: [_reuseWindow]
+  /// ni andar screen pachhi khule to e j ad reuse thay; pachhi [load]
+  /// junu ad dispose kari navi request kare chhe.
   void release(String placement) {
-    final s = _slots[placement];
-    if (s == null) return;
-    s.ad?.dispose();
-    s.ad = null;
-    s.state.value = BannerState.idle;
+    // Intentionally keeps the loaded ad cached.
   }
 }

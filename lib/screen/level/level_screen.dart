@@ -875,6 +875,7 @@ class _LevelScreenState extends State<LevelScreen>
                     const SizedBox(height: 9),
                     NativeAdService(
                       key: ValueKey('$_mode-native-$block'),
+                      placement: 'level-$_mode-$block',
                       accent: _modeColor,
                       isDark: _isDark,
                       surface: _surface,
