@@ -51,3 +51,6 @@ ios/Runner/GeneratedPluginRegistrant.*
 # Signing files
 *.jks
 *.keystore
+
+# Generated marketing assets (re-create with marketing/make_*.py)
+marketing/out/
