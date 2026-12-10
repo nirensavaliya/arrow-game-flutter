@@ -126,8 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
 
       setState(() {
-        _appVersion =
-            'Version ${packageInfo.version}';
+        _appVersion = 'Version ${packageInfo.version}';
       });
     } catch (_) {
       if (!mounted) return;
@@ -142,10 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final Uri url = Uri.parse('https://arrow-escape-app.netlify.app/privacy');
 
     if (await canLaunchUrl(url)) {
-      await launchUrl(
-        url,
-        mode: LaunchMode.externalApplication,
-      );
+      await launchUrl(url, mode: LaunchMode.externalApplication);
     } else {
       _showSnackbar(
         'Unable to Open',
@@ -153,6 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
   }
+
   @override
   void dispose() {
     _ambient.dispose();
@@ -186,8 +183,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // GAMEPLAY
-                          _sectionTitle('gameplay'.tr, Icons.sports_esports_rounded),
-                      
+                          _sectionTitle(
+                            'gameplay'.tr,
+                            Icons.sports_esports_rounded,
+                          ),
+
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildSwitchTile(
@@ -226,7 +226,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               value: _vibrationEnabled,
                               onChanged: (value) async {
                                 setState(() => _vibrationEnabled = value);
-                                await SettingsStorage.setVibrationEnabled(value);
+                                await SettingsStorage.setVibrationEnabled(
+                                  value,
+                                );
                               },
                             ),
                             _buildDivider(),
@@ -239,7 +241,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ]),
                           const SizedBox(height: 22),
-                      
+
                           // CUSTOMIZATION
                           // _sectionTitle(
                           //   'Customization',
@@ -249,10 +251,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           //
                           // _buildCustomizationCard(),
                           const SizedBox(height: 20),
-                      
+
                           // PREFERENCES
                           _sectionTitle('preferences'.tr, Icons.tune_rounded),
-                      
+
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildSwitchTile(
@@ -271,9 +273,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: Icons.language_rounded,
                               iconColor: const Color(0xFF35D68A),
                               title: 'language'.tr,
-                              subtitle: Get.find<AppLanguageController>().selectedLanguageName,
+                              subtitle: Get.find<AppLanguageController>()
+                                  .selectedLanguageName,
                               onTap: () => Get.to(
-                                    () => const LanguageScreen(),
+                                () => const LanguageScreen(),
                                 transition: Transition.rightToLeft,
                                 duration: const Duration(milliseconds: 350),
                               ),
@@ -289,10 +292,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ]),
                           const SizedBox(height: 20),
-                      
+
                           // ABOUT
                           _sectionTitle('about'.tr, Icons.info_outline_rounded),
-                      
+
                           const SizedBox(height: 13),
                           _buildSettingsCard([
                             _buildActionTile(
@@ -316,12 +319,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ),
-                      
+
                   // Banner ad at the very bottom
                   if (c.canShowBanner)
                     const Padding(
                       padding: EdgeInsets.only(top: 0),
-                      child: BannerAdService(),
+                      child: BannerAdService(placement: 'settings'),
                     ),
                 ],
               ),
@@ -644,6 +647,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
   // --------------------------------------------------
   // SWITCH TILE
   // --------------------------------------------------
@@ -805,11 +809,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // DEFAULT GAME MODE DIALOG
   // --------------------------------------------------
   void _showGameModeDialog() {
-    final modes = [
-      'normal_mode',
-      'timed_challenge',
-      'speed_run',
-    ];
+    final modes = ['normal_mode', 'timed_challenge', 'speed_run'];
 
     showDialog<void>(
       context: context,
@@ -835,9 +835,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: modes.map((modeKey) {
               final mode = modeKey.tr;
 
-              final selected = _defaultMode == mode ||
-                  (_defaultMode == 'Normal Mode' &&
-                      modeKey == 'normal_mode');
+              final selected =
+                  _defaultMode == mode ||
+                  (_defaultMode == 'Normal Mode' && modeKey == 'normal_mode');
 
               final Color modeColor = modeKey == 'normal_mode'
                   ? _accent
@@ -867,9 +867,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ? 'Timed Challenge'
                         : 'Speed Run';
 
-                    await SettingsStorage.setDefaultGameMode(
-                      storageValue,
-                    );
+                    await SettingsStorage.setDefaultGameMode(storageValue);
 
                     if (!mounted || !dialogContext.mounted) return;
 
@@ -885,9 +883,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: selected
-                          ? modeColor.withValues(
-                        alpha: _isDark ? 0.16 : 0.09,
-                      )
+                          ? modeColor.withValues(alpha: _isDark ? 0.16 : 0.09)
                           : _dialogOptionColor,
                       borderRadius: BorderRadius.circular(17),
                       border: Border.all(
@@ -906,11 +902,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: modeColor.withValues(alpha: 0.13),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            modeIcon,
-                            color: modeColor,
-                            size: 20,
-                          ),
+                          child: Icon(modeIcon, color: modeColor, size: 20),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -943,10 +935,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
   }
+
   // --------------------------------------------------
   // RESET PROGRESS
   // --------------------------------------------------
-
 
   void _confirmReset() {
     if (_isResetting) return;
@@ -970,9 +962,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 57,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: _red.withValues(
-                    alpha: _isDark ? 0.18 : 0.10,
-                  ),
+                  color: _red.withValues(alpha: _isDark ? 0.18 : 0.10),
                 ),
                 child: const Icon(
                   Icons.restart_alt_rounded,
@@ -1005,14 +995,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: _isResetting
                       ? null
                       : () {
-                    SettingsStorage.playSystemTapSound();
-                    VibrationService.tap();
+                          SettingsStorage.playSystemTapSound();
+                          VibrationService.tap();
 
-                    if (isDialogOpen) {
-                      isDialogOpen = false;
-                      Navigator.of(dialogContext).pop();
-                    }
-                  },
+                          if (isDialogOpen) {
+                            isDialogOpen = false;
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 22,
@@ -1036,61 +1026,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onPressed: _isResetting
                       ? null
                       : () async {
-                    SettingsStorage.playSystemTapSound();
-                    VibrationService.tap();
+                          SettingsStorage.playSystemTapSound();
+                          VibrationService.tap();
 
-                    // Prevent multiple reset requests.
-                    if (_isResetting) return;
+                          // Prevent multiple reset requests.
+                          if (_isResetting) return;
 
-                    setDialogState(() {
-                      _isResetting = true;
-                    });
+                          setDialogState(() {
+                            _isResetting = true;
+                          });
 
-                    try {
-                      if (Get.isRegistered<GameController>()) {
-                        await Get.find<GameController>()
-                            .resetAllProgress();
-                      } else {
-                        await Future.wait([
-                          GameStorage.clearProgress(
-                            GameMode.normal.name,
-                          ),
-                          GameStorage.clearProgress(
-                            GameMode.timedChallenge.name,
-                          ),
-                          GameStorage.clearProgress(
-                            GameMode.speedRun.name,
-                          ),
-                        ]);
-                      }
+                          try {
+                            if (Get.isRegistered<GameController>()) {
+                              await Get.find<GameController>()
+                                  .resetAllProgress();
+                            } else {
+                              await Future.wait([
+                                GameStorage.clearProgress(GameMode.normal.name),
+                                GameStorage.clearProgress(
+                                  GameMode.timedChallenge.name,
+                                ),
+                                GameStorage.clearProgress(
+                                  GameMode.speedRun.name,
+                                ),
+                              ]);
+                            }
 
-                      if (!mounted || !dialogContext.mounted) return;
+                            if (!mounted || !dialogContext.mounted) return;
 
-                      // Close the dialog exactly once.
-                      if (isDialogOpen) {
-                        isDialogOpen = false;
-                        Navigator.of(dialogContext).pop();
-                      }
+                            // Close the dialog exactly once.
+                            if (isDialogOpen) {
+                              isDialogOpen = false;
+                              Navigator.of(dialogContext).pop();
+                            }
 
-                      _showSnackbar(
-                        'progress_reset'.tr,
-                        'progress_reset_message'.tr,
-                      );
-                    } catch (e) {
-                      if (!mounted || !dialogContext.mounted) return;
+                            _showSnackbar(
+                              'progress_reset'.tr,
+                              'progress_reset_message'.tr,
+                            );
+                          } catch (e) {
+                            if (!mounted || !dialogContext.mounted) return;
 
-                      setDialogState(() {
-                        _isResetting = false;
-                      });
+                            setDialogState(() {
+                              _isResetting = false;
+                            });
 
-                      _showSnackbar(
-                        'reset_failed'.tr,
-                        'reset_failed_message'.tr,
-                      );
-                    } finally {
-                      _isResetting = false;
-                    }
-                  },
+                            _showSnackbar(
+                              'reset_failed'.tr,
+                              'reset_failed_message'.tr,
+                            );
+                          } finally {
+                            _isResetting = false;
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _red,
                     foregroundColor: Colors.white,
@@ -1106,19 +1094,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: _isResetting
                       ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
                       : Text(
-                    'reset'.tr,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                          'reset'.tr,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
                 ),
               ],
             );
@@ -1128,7 +1114,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       barrierDismissible: !_isResetting,
     );
   }
-
 
   // --------------------------------------------------
   // SNACKBAR

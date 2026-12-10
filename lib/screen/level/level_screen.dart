@@ -58,7 +58,6 @@ class _LevelScreenState extends State<LevelScreen>
       _isDark ? const Color(0xFF0E1019) : const Color(0xFFEDEFF6);
 
   // ───────────────────────── Mode look (same colors as intro) ─────────────
-
   Color get _modeColor {
     switch (_mode) {
       case 'timedChallenge':
@@ -208,8 +207,11 @@ class _LevelScreenState extends State<LevelScreen>
       // Tile not built yet -> jump near it so it gets built, then retry.
       if (ctx == null) {
         final size = MediaQuery.of(context).size;
-        final guess =
-        _estimatedOffsetFor(_unlockedLevel, size.width, size.height);
+        final guess = _estimatedOffsetFor(
+          _unlockedLevel,
+          size.width,
+          size.height,
+        );
         _scrollController.jumpTo(
           guess.clamp(0.0, _scrollController.position.maxScrollExtent),
         );
@@ -226,9 +228,9 @@ class _LevelScreenState extends State<LevelScreen>
           .getOffsetToReveal(box, 0.5)
           .offset
           .clamp(
-        _scrollController.position.minScrollExtent,
-        _scrollController.position.maxScrollExtent,
-      );
+            _scrollController.position.minScrollExtent,
+            _scrollController.position.maxScrollExtent,
+          );
 
       final diff = (target - _scrollController.offset).abs();
 
@@ -246,7 +248,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Lifecycle ─────────────────────────
-
   @override
   void initState() {
     super.initState();
@@ -259,9 +260,12 @@ class _LevelScreenState extends State<LevelScreen>
     final screenH = view.physicalSize.height / view.devicePixelRatio;
 
     _scrollController = ScrollController(
-      initialScrollOffset: _estimatedOffsetFor(_unlockedLevel, screenW, screenH),
+      initialScrollOffset: _estimatedOffsetFor(
+        _unlockedLevel,
+        screenW,
+        screenH,
+      ),
     );
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _initialEntranceWindow = false;
@@ -294,7 +298,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Game mode ─────────────────────────
-
   String _readMode() {
     final args = Get.arguments;
 
@@ -330,7 +333,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Open level ─────────────────────────
-
   Future<void> _openLevel(int level) async {
     if (!GameStorage.isLevelUnlocked(_mode, level)) {
       HapticFeedback.heavyImpact();
@@ -369,12 +371,10 @@ class _LevelScreenState extends State<LevelScreen>
   double _fs(double size) => AppFontSize.s(context, size);
 
   // ───────────────────────── Build ─────────────────────────
-
   @override
   Widget build(BuildContext context) {
     final unlocked = _unlockedLevel;
     final c = Get.find<GameController>();
-
     return Scaffold(
       backgroundColor: _bg,
       body: Stack(
@@ -418,7 +418,7 @@ class _LevelScreenState extends State<LevelScreen>
                   if (c.canShowBanner)
                     const Padding(
                       padding: EdgeInsets.only(top: 0),
-                      child: BannerAdService(),
+                      child: BannerAdService(placement: 'level'),
                     ),
                 ],
               ),
@@ -430,7 +430,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Background ─────────────────────────
-
   Widget _buildBackground() {
     return AnimatedBuilder(
       animation: _ambient,
@@ -493,7 +492,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Header ─────────────────────────
-
   Widget _topBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
@@ -601,7 +599,6 @@ class _LevelScreenState extends State<LevelScreen>
   }
 
   // ───────────────────────── Journey summary (hero card) ─────────────────
-
   Widget _journeySummary(int unlocked) {
     final completedLevels = unlocked - 1;
 
@@ -685,7 +682,9 @@ class _LevelScreenState extends State<LevelScreen>
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                'levels_completed'.trParams({'count': '$completedLevels'}),
+                                'levels_completed'.trParams({
+                                  'count': '$completedLevels',
+                                }),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -733,7 +732,9 @@ class _LevelScreenState extends State<LevelScreen>
                       children: [
                         _summaryChip(
                           Icons.check_circle_rounded,
-                          'completed_count'.trParams({'count': '$completedLevels'}),
+                          'completed_count'.trParams({
+                            'count': '$completedLevels',
+                          }),
                         ),
                         _summaryChip(
                           Icons.star_rounded,
@@ -755,13 +756,9 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-
   Widget _summaryChip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 11,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.20),
         borderRadius: BorderRadius.circular(13),
@@ -780,11 +777,7 @@ class _LevelScreenState extends State<LevelScreen>
               color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(7),
             ),
-            child: Icon(
-              icon,
-              size: 14,
-              color: Colors.white,
-            ),
+            child: Icon(icon, size: 14, color: Colors.white),
           ),
           const SizedBox(width: 7),
           Flexible(
@@ -805,9 +798,7 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-
   // ───────────────────────── Level list ─────────────────────────
-
   Widget _levelList(int unlocked) {
     final completed = unlocked - 1;
     final visibleCount = _visibleLimitFor(completed);
@@ -844,7 +835,6 @@ class _LevelScreenState extends State<LevelScreen>
         ),
       );
     }
-
     // With ads -> the list is split into blocks of `every` levels.
     // Each block is a small grid; a full-width ad follows it.
     final blockCount = (visibleCount + every - 1) ~/ every;
@@ -861,37 +851,40 @@ class _LevelScreenState extends State<LevelScreen>
             // Ad only after a full block, and only if more levels follow.
             final showAdAfter = count == every && endLevel < visibleCount;
 
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GridView.builder(
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: gridDelegate,
-                  itemCount: count,
-                  itemBuilder: (context, i) {
-                    final level = startLevel + i; // real level number
-                    return _animatedLevelTile(
-                      index: level - 1,
-                      child: _levelTile(level, unlocked),
-                    );
-                  },
-                ),
-                if (showAdAfter) ...[
-                  const SizedBox(height: 9),
-                  NativeAdService(
-                    key: ValueKey('$_mode-native-$block'),
-                    accent: _modeColor,
-                    isDark: _isDark,
-                    surface: _surface,
-                    textPrimary: _textPrimary,
-                    textSecondary: _textSecondary,
+            return _KeepAliveLevelBlock(
+              key: ValueKey('$_mode-level-block-$block'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GridView.builder(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: gridDelegate,
+                    itemCount: count,
+                    itemBuilder: (context, i) {
+                      final level = startLevel + i; // real level number
+                      return _animatedLevelTile(
+                        index: level - 1,
+                        child: _levelTile(level, unlocked),
+                      );
+                    },
                   ),
+                  if (showAdAfter) ...[
+                    const SizedBox(height: 9),
+                    NativeAdService(
+                      key: ValueKey('$_mode-native-$block'),
+                      accent: _modeColor,
+                      isDark: _isDark,
+                      surface: _surface,
+                      textPrimary: _textPrimary,
+                      textSecondary: _textSecondary,
+                    ),
+                  ],
+                  if (endLevel < visibleCount) const SizedBox(height: 9),
                 ],
-                if (endLevel < visibleCount) const SizedBox(height: 9),
-              ],
+              ),
             );
           },
           childCount: blockCount,
@@ -901,7 +894,6 @@ class _LevelScreenState extends State<LevelScreen>
       ),
     );
   }
-
   /// Shown under the last visible level. Tells the player how many more
   /// levels must be completed before the next batch appears.
   Widget _unlockFooter(int unlocked) {
@@ -976,8 +968,7 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-// ───────────────────────── Level tile ─────────────────────────
-
+  // ───────────────────────── Level tile ─────────────────────────
   Widget _levelTile(int level, int unlocked) {
     final isUnlocked = level <= unlocked;
     final isCompleted = level < unlocked;
@@ -985,28 +976,19 @@ class _LevelScreenState extends State<LevelScreen>
 
     final earnedStars = GameStorage.starsForLevel(_mode, level);
 
-    final muted = _textSecondary.withValues(
-      alpha: isUnlocked ? 0.75 : 0.42,
-    );
+    final muted = _textSecondary.withValues(alpha: isUnlocked ? 0.75 : 0.42);
 
     final radius = BorderRadius.circular(21);
-
     final BoxDecoration decoration;
-
     if (isCurrent) {
       decoration = BoxDecoration(
         borderRadius: radius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            _modeColor.withValues(alpha: 0.95),
-            _modeDeep,
-          ],
+          colors: [_modeColor.withValues(alpha: 0.95), _modeDeep],
         ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.30),
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
         boxShadow: [
           BoxShadow(
             color: _modeColor.withValues(alpha: 0.20),
@@ -1022,13 +1004,10 @@ class _LevelScreenState extends State<LevelScreen>
             ? _surface.withValues(alpha: _isDark ? 0.88 : 0.96)
             : _locked.withValues(alpha: 0.92),
         border: Border.all(
-          color: isCompleted
-              ? _modeColor.withValues(alpha: 0.16)
-              : _hairline,
+          color: isCompleted ? _modeColor.withValues(alpha: 0.16) : _hairline,
         ),
       );
     }
-
     return Material(
       color: Colors.transparent,
       borderRadius: radius,
@@ -1050,58 +1029,58 @@ class _LevelScreenState extends State<LevelScreen>
                       alignment: Alignment.centerLeft,
                       child: isCurrent
                           ? Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.19),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.18),
-                          ),
-                        ),
-                        child: Text(
-                          'current'.tr,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: _fs(AppFontSize.tiny - 1),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      )
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.19),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.18),
+                                ),
+                              ),
+                              child: Text(
+                                'current'.tr,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: _fs(AppFontSize.tiny - 1),
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            )
                           : isCompleted
                           ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'completed'.tr,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'completed'.tr,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: _modeColor,
+                                      fontSize: _fs(AppFontSize.tiny),
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.verified_rounded,
+                                  size: 18,
+                                  color: _modeColor,
+                                ),
+                              ],
+                            )
+                          : Text(
+                              'level'.tr,
                               style: TextStyle(
-                                color: _modeColor,
+                                color: muted,
                                 fontSize: _fs(AppFontSize.tiny),
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                          Icon(
-                            Icons.verified_rounded,
-                            size: 18,
-                            color: _modeColor,
-                          ),
-                        ],
-                      )
-                          : Text(
-                        'level'.tr,
-                        style: TextStyle(
-                          color: muted,
-                          fontSize: _fs(AppFontSize.tiny),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
                     ),
                   ),
 
@@ -1123,11 +1102,7 @@ class _LevelScreenState extends State<LevelScreen>
                       ),
                     )
                   else if (!isCompleted)
-                    Icon(
-                      Icons.lock_rounded,
-                      color: muted,
-                      size: 18,
-                    ),
+                    Icon(Icons.lock_rounded, color: muted, size: 18),
                 ],
               ),
 
@@ -1158,32 +1133,27 @@ class _LevelScreenState extends State<LevelScreen>
               SizedBox(
                 height: 20,
                 child: isUnlocked
-                    ? Center(
-                  child: _stars(
-                    earnedStars,
-                    onGradient: isCurrent,
-                  ),
-                )
+                    ? Center(child: _stars(earnedStars, onGradient: isCurrent))
                     : Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _textSecondary.withValues(alpha: 0.07),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      'not_unlocked'.tr,
-                      style: TextStyle(
-                        color: muted,
-                        fontSize: _fs(AppFontSize.tiny),
-                        fontWeight: FontWeight.w700,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _textSecondary.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'not_unlocked'.tr,
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: _fs(AppFontSize.tiny),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
@@ -1192,8 +1162,7 @@ class _LevelScreenState extends State<LevelScreen>
     );
   }
 
-
-// ───────────────────────── Stars ─────────────────────────
+  // ───────────────────────── Stars ─────────────────────────
   Widget _stars(int earned, {bool onGradient = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -1204,41 +1173,34 @@ class _LevelScreenState extends State<LevelScreen>
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 0.5),
           child: Icon(
-            isEarned
-                ? Icons.star_rounded
-                : Icons.star_outline_rounded,
+            isEarned ? Icons.star_rounded : Icons.star_outline_rounded,
             size: 14,
             color: isEarned
                 ? (onGradient ? Colors.white : _starGold)
                 : (onGradient
-                ? Colors.white.withValues(alpha: 0.38)
-                : _textSecondary.withValues(alpha: 0.26)),
+                      ? Colors.white.withValues(alpha: 0.38)
+                      : _textSecondary.withValues(alpha: 0.26)),
           ),
         );
       }),
     );
   }
 
-
   // ───────────────────────── Animated tile ─────────────────────────
-
   Widget _animatedLevelTile({required int index, required Widget child}) {
     // Attach the key to the CURRENT level tile only (index = level - 1),
     // so _centerCurrentLevel() can measure its real position.
     if (index + 1 == _unlockedLevel) {
       child = KeyedSubtree(key: _currentTileKey, child: child);
     }
-
     // Never animate tiles created during scrolling.
     if (!_initialEntranceWindow) {
       return child;
     }
-
     // Never replay an animation for an existing level.
     if (!_animatedLevelIndices.add(index)) {
       return child;
     }
-
     return _StaggeredLevelEntry(
       key: ValueKey('$_mode-level-$index'),
       index: index,
@@ -1248,7 +1210,6 @@ class _LevelScreenState extends State<LevelScreen>
 }
 
 // ───────────────────────── Maze texture painter ─────────────────────────
-
 class _MazePainter extends CustomPainter {
   final Color color;
   final double cell;
@@ -1262,9 +1223,7 @@ class _MazePainter extends CustomPainter {
       ..color = color
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round;
-
     final rnd = math.Random(seed);
-
     for (double y = 0; y < size.height; y += cell) {
       for (double x = 0; x < size.width; x += cell) {
         if (rnd.nextBool()) {
@@ -1282,7 +1241,6 @@ class _MazePainter extends CustomPainter {
 }
 
 // ───────────────────────── One-time tile entrance ─────────────────────────
-
 class _StaggeredLevelEntry extends StatefulWidget {
   final int index;
   final Widget child;
@@ -1352,5 +1310,31 @@ class _StaggeredLevelEntryState extends State<_StaggeredLevelEntry>
         child: SlideTransition(position: _slide, child: widget.child),
       ),
     );
+  }
+}
+
+// ───────────────────────── Keep level blocks alive ─────────────────────────
+class _KeepAliveLevelBlock extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAliveLevelBlock({
+    super.key,
+    required this.child,
+  });
+
+  @override
+  State<_KeepAliveLevelBlock> createState() =>
+      _KeepAliveLevelBlockState();
+}
+
+class _KeepAliveLevelBlockState extends State<_KeepAliveLevelBlock>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

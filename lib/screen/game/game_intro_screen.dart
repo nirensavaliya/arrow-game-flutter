@@ -378,6 +378,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                         surface: _surface,
                         textPrimary: _textPrimary,
                         textSecondary: _textSecondary,
+                        key: const ValueKey('game_intro_native_ad'),
                       ),
                     ],
                     const SizedBox(height: 10),

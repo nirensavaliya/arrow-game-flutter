@@ -139,7 +139,8 @@ class LanguageScreen extends StatelessWidget {
                             isDark: isDark,
                             surface: surface,
                             textPrimary: ink,
-                            textSecondary: muted,
+                            textSecondary: muted,key: const ValueKey('language_native_ad'),
+
                           );
                         }
 
