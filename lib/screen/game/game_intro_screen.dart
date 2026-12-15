@@ -137,7 +137,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
 
     _ambient = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 10),
+      duration: const Duration(seconds: 14),
     )..repeat(reverse: true);
   }
 
@@ -356,7 +356,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'exit_dialog_title'.tr,
+                      'exit_dialog_title'.trParams({'app': 'app_name'.tr}),
                       style: TextStyle(
                         color: _textPrimary,
                         fontWeight: FontWeight.w900,
@@ -463,7 +463,11 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         backgroundColor: _bg,
         body: Stack(
           children: [
-            Positioned.fill(child: _buildBackground(mode)),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: _buildBackground(mode),
+              ),
+            ),
             SafeArea(
               child: Column(
                 children: [
@@ -661,48 +665,82 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     );
   }
 
+
   Widget _buildCoinPill() {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.fromLTRB(5, 0, 13, 0),
+      height: 42,
+      padding: const EdgeInsets.only(left: 5, right: 14),
       decoration: BoxDecoration(
-        color: _surface.withValues(alpha: _isDark ? 0.75 : 0.95),
-        borderRadius: BorderRadius.circular(22),
+        color: _surface.withValues(alpha: _isDark ? 0.40 : 0.98),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFFFB52E).withValues(
+              alpha: _isDark ? 0.05 : 0.07,
+            ),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Premium gold coin icon
           Container(
-            width: 30,
-            height: 30,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFFFFE9A0),
-                  Color(0xFFFFB52E),
-                  Color(0xFFE07F0E),
+                  Color(0xFFFFF1B8),
+                  Color(0xFFFFC44F),
+                  Color(0xFFE58B12),
                 ],
               ),
+              border: Border.all(
+                color: const Color(0xFFFFE7A0),
+                width: 0.8,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFFB52E).withValues(alpha: 0.25),
+                  blurRadius: 7,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
-            child: const Icon(
-              Icons.monetization_on_rounded,
-              color: Color(0xFF7A3F00),
-              size: 20,
+            child: const Center(
+              child: Icon(
+                Icons.monetization_on_rounded,
+                color: Color(0xFF805000),
+                size: 21,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+
+          const SizedBox(width: 9),
+
+          // Coin balance
           Text(
             '$_coinCount',
+            maxLines: 1,
             style: TextStyle(
               color: _textPrimary,
               fontSize: _f(AppFontSize.lg),
-              letterSpacing: -0.2,
               fontWeight: FontWeight.w900,
+              letterSpacing: -0.4,
+              height: 1,
+              fontFeatures: const [
+                FontFeature.tabularFigures(),
+              ],
             ),
           ),
+
+          const SizedBox(width: 2),
         ],
       ),
     );
@@ -719,7 +757,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         height: 42,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: _surface.withValues(alpha: _isDark ? 0.82 : 0.96),
+          color: _surface.withValues(alpha: _isDark ? 0.40 : 0.96),
         ),
         child: Icon(icon, size: 19, color: _textPrimary),
       ),
@@ -762,57 +800,63 @@ class _GameIntroScreenState extends State<GameIntroScreen>
   // CAROUSEL
   // --------------------------------------------------
 
+
   Widget _buildCarousel({required double height}) {
     return SizedBox(
       height: height,
       child: PageView.builder(
         controller: _pageController,
-        physics: const BouncingScrollPhysics(),
         itemCount: _modes.length,
+        physics: const BouncingScrollPhysics(
+          decelerationRate: ScrollDecelerationRate.fast,
+        ),
         onPageChanged: _onPageChanged,
         itemBuilder: (context, index) {
           return AnimatedBuilder(
             animation: _pageController,
-            builder: (context, child) {
-              double page = _selectedMode.toDouble();
-
-              if (_pageController.position.haveDimensions) {
-                page = _pageController.page ?? page;
-              }
-
-              final distance = (page - index).abs().clamp(0.0, 1.0);
-
-              final curvedDistance = Curves.easeOutCubic.transform(distance);
-
-              final scale = 1 - (curvedDistance * 0.055);
-              final opacity = 1 - (curvedDistance * 0.42);
-              final verticalOffset = curvedDistance * 5;
-
-              return Center(
-                child: Transform.translate(
-                  offset: Offset(0, verticalOffset),
-                  child: Transform.scale(
-                    scale: scale,
-                    child: Opacity(opacity: opacity, child: child),
-                  ),
-                ),
-              );
-            },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 6,
+              ),
               child: Column(
                 children: [
-                  Expanded(child: _buildModeCard(_modes[index], index)),
+                  Expanded(
+                    child: _buildModeCard(_modes[index], index),
+                  ),
                   _buildConnector(_modes[index]),
                   _buildProgressCard(_modes[index], index),
                 ],
               ),
             ),
+            builder: (context, child) {
+              final page = _pageController.hasClients
+                  ? (_pageController.page ?? _selectedMode.toDouble())
+                  : _selectedMode.toDouble();
+
+              final distance = (page - index).abs().clamp(0.0, 1.0);
+
+              final curved = Curves.easeOutCubic.transform(distance);
+
+              final scale = 1.0 - (curved * 0.045);
+              final opacity = 1.0 - (curved * 0.30);
+
+              return RepaintBoundary(
+                child: Transform.scale(
+                  scale: scale,
+                  child: Opacity(
+                    opacity: opacity,
+                    child: child,
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
     );
   }
+
 
   Widget _buildConnector(_GameMode mode) {
     return SizedBox(
@@ -856,28 +900,23 @@ class _GameIntroScreenState extends State<GameIntroScreen>
             color: Colors.white.withValues(alpha: selected ? 0.50 : 0.16),
             width: selected ? 0.5 : 0,
           ),
-          boxShadow: [
+          boxShadow: selected
+              ? [
             BoxShadow(
               color: mode.color.withValues(
-                alpha: selected ? (_isDark ? 0.42 : 0.34) : 0.10,
+                alpha: _isDark ? 0.30 : 0.22,
               ),
-              blurRadius: selected ? 32 : 14,
-              spreadRadius: selected ? -6 : -2,
-              offset: Offset(0, selected ? 16 : 6),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
             ),
-            BoxShadow(
-              color: mode.colorDeep.withValues(alpha: selected ? 0.35 : 0.12),
-              blurRadius: selected ? 12 : 6,
-              offset: Offset(0, selected ? 6 : 3),
-            ),
+          ]
+              : [
             BoxShadow(
               color: Colors.black.withValues(
-                alpha: _isDark
-                    ? (selected ? 0.35 : 0.20)
-                    : (selected ? 0.08 : 0.04),
+                alpha: _isDark ? 0.14 : 0.035,
               ),
-              blurRadius: 40,
-              offset: const Offset(0, 20),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
@@ -886,11 +925,13 @@ class _GameIntroScreenState extends State<GameIntroScreen>
           child: Stack(
             children: [
               Positioned.fill(
-                child: CustomPaint(
-                  painter: _MazePainter(
-                    color: Colors.white.withValues(alpha: 0.09),
-                    cell: 28,
-                    seed: index + 4,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MazePainter(
+                      color: Colors.white.withValues(alpha: 0.09),
+                      cell: 28,
+                      seed: index + 4,
+                    ),
                   ),
                 ),
               ),
@@ -954,7 +995,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                             color: Colors.white.withValues(alpha: 0.20),
                             borderRadius: BorderRadius.circular(28),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.32),
+                              color: Colors.white.withValues(alpha: 0.16),
                             ),
                           ),
                           child: Icon(mode.icon, color: Colors.white, size: 27),
@@ -965,8 +1006,12 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.20),
+                            color: Colors.white.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.15),
+                              width: 0.8,
+                            ),
                           ),
                           child: Text(
                             mode.tagline,
@@ -998,8 +1043,9 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                     const SizedBox(height: 8),
                     Text(
                       mode.subtitle,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
+                      textAlign: TextAlign.start,
+                      overflow: TextOverflow.visible,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.88),
                         fontSize: _f(AppFontSize.md),
@@ -1019,10 +1065,11 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                     Container(
                       padding: const EdgeInsets.fromLTRB(12, 9, 9, 9),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.20),
-                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.14),
+                          color: Colors.white.withValues(alpha: 0.15),
+                          width: 0.8,
                         ),
                       ),
                       child: Row(
@@ -1048,13 +1095,13 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                             curve: Curves.easeInOutCubic,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
-                              vertical: 5,
+                              vertical: 6,
                             ),
                             decoration: BoxDecoration(
                               color: selected
                                   ? Colors.white
                                   : Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1068,7 +1115,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                                       ? mode.colorDeep
                                       : Colors.white,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 6),
                                 Text(
                                   selected ? 'selected'.tr : 'select'.tr,
                                   style: TextStyle(
@@ -1103,7 +1150,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
         color: Colors.white.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.26),
+          color: Colors.white.withValues(alpha: 0.15),
           width: 0.8,
         ),
       ),
@@ -1132,190 +1179,209 @@ class _GameIntroScreenState extends State<GameIntroScreen>
   Widget _buildProgressCard(_GameMode mode, int index) {
     final progress = _progressFor(_gameModeAt(index));
 
-    // Show progress towards the next 10-level milestone instead of
-    // calculating a percentage against an effectively unlimited level count.
     final milestoneLevel = ((progress.currentLevel - 1) ~/ 10 + 1) * 10;
     final levelsToMilestone = milestoneLevel - progress.currentLevel + 1;
     final milestoneProgress = ((10 - levelsToMilestone) / 10).clamp(0.0, 1.0);
 
+    final trackColor = _isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.07);
+
     return Container(
-      height: 110,
-      padding: const EdgeInsets.fromLTRB(14, 10, 16, 10),
+      constraints: const BoxConstraints(minHeight: 112),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        color: Color.lerp(_surface, mode.color, _isDark ? 0.10 : 0.05),
+        borderRadius: BorderRadius.circular(24),
+        color: Color.lerp(_surface, mode.color, _isDark ? 0.10 : 0.045),
         border: Border.all(
-          color: mode.color.withValues(alpha: _isDark ? 0.40 : 0.30),
-          width: 0.5,
+          color: mode.color.withValues(alpha: _isDark ? 0.30 : 0.25),
+          width: 0.7,
         ),
         boxShadow: [
           BoxShadow(
-            color: mode.color.withValues(alpha: _isDark ? 0.10 : 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: mode.color.withValues(alpha: _isDark ? 0.09 : 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: milestoneProgress),
-            duration: const Duration(milliseconds: 1000),
-            curve: Curves.easeOutCubic,
-            builder: (context, value, _) {
-              return SizedBox(
-                width: 64,
-                height: 64,
-                child: CustomPaint(
-                  painter: _RingPainter(
-                    progress: value,
-                    color: mode.color,
-                    colorDeep: mode.colorDeep,
-                    track: _isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.07),
-                    stroke: 6.5,
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 310;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Level progress ring
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: milestoneProgress),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) {
+                  return SizedBox(
+                    width: compact ? 56 : 62,
+                    height: compact ? 56 : 62,
+                    child: CustomPaint(
+                      painter: _RingPainter(
+                        progress: value,
+                        color: mode.color,
+                        colorDeep: mode.colorDeep,
+                        track: trackColor,
+                        stroke: 6,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${progress.currentLevel}',
+                              style: TextStyle(
+                                color: _textPrimary,
+                                fontSize: _f(AppFontSize.lg),
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'level'.tr.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _textSecondary,
+                                fontSize: _f(AppFontSize.tiny),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+
+              SizedBox(width: compact ? 10 : 14),
+
+              // Flexible translated content
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Progress heading and cleared count
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          '${progress.currentLevel}',
-                          style: TextStyle(
-                            color: _textPrimary,
-                            fontSize: _f(AppFontSize.lg),
-                            height: 1,
-                            letterSpacing: -0.5,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'level'.tr.toUpperCase(),
+                          'your_progress'.tr.toUpperCase(),
+                          softWrap: true,
                           style: TextStyle(
                             color: _textSecondary,
-                            fontSize: _f(AppFontSize.tiny),
+                            fontSize: _f(AppFontSize.sm),
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                        Text(
+                          'cleared_count'.trParams({
+                            'count': '${progress.clearedLevels}',
+                          }).toUpperCase(),
+                          softWrap: true,
+                          style: TextStyle(
+                            color: mode.color,
+                            fontSize: _f(AppFontSize.xs),
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'your_progress'.tr.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: _textSecondary,
-                          fontSize: _f(AppFontSize.sm),
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.6,
+
+                    const SizedBox(height: 7),
+
+                    // Stars earned
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.star_rounded,
+                          color: const Color(0xFFFFC857),
+                          size: _f(18),
                         ),
-                      ),
-                    ),
-                    Text(
-                      'cleared_count'.trParams({
-                        'count': '${progress.clearedLevels}',
-                      }).toUpperCase(),
-                      style: TextStyle(
-                        color: mode.color,
-                        fontSize: _f(AppFontSize.xs),
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      color: const Color(0xFFFFC857),
-                      size: _f(17),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'stars_earned'.trParams({
-                        'count': '${progress.totalStars}',
-                      }),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: _textPrimary,
-                        fontSize: _f(AppFontSize.md),
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: milestoneProgress),
-                  duration: const Duration(milliseconds: 1000),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) {
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Stack(
-                        children: [
-                          Container(
-                            height: 6,
-                            color: _isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : Colors.black.withValues(alpha: 0.07),
-                          ),
-                          FractionallySizedBox(
-                            widthFactor: value,
-                            child: Container(
-                              height: 6,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [mode.color, mode.colorDeep],
-                                ),
-                              ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            'stars_earned'.trParams({
+                              'count': '${progress.totalStars}',
+                            }),
+                            softWrap: true,
+                            style: TextStyle(
+                              color: _textPrimary,
+                              fontSize: _f(AppFontSize.md),
+                              fontWeight: FontWeight.w900,
+                              height: 1.2,
                             ),
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Animated milestone progress
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: milestoneProgress),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) {
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            children: [
+                              Container(height: 6, color: trackColor),
+                              FractionallySizedBox(
+                                widthFactor: value,
+                                child: Container(
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [mode.color, mode.colorDeep],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 7),
+
+                    // Milestone description
+                    Text(
+                      (levelsToMilestone == 1
+                              ? 'level_to_milestone_one'
+                              : 'level_to_milestone_other')
+                          .trParams({
+                            'count': '$levelsToMilestone',
+                            'milestone': '$milestoneLevel',
+                          }),
+                      softWrap: true,
+                      style: TextStyle(
+                        color: _textSecondary,
+                        fontSize: _f(AppFontSize.xs),
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  (levelsToMilestone == 1
-                          ? 'level_to_milestone_one'
-                          : 'level_to_milestone_other')
-                      .trParams({
-                        'count': '$levelsToMilestone',
-                        'milestone': '$milestoneLevel',
-                      }),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _textSecondary,
-                    fontSize: _f(AppFontSize.xs),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }

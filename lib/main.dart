@@ -12,6 +12,7 @@ import 'package:arrow/services/remote_config_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -177,6 +178,21 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         translations: AppTranslations(),
         locale: languageController.locale.value,
         fallbackLocale: const Locale('en', 'US'),
+
+        supportedLocales: const [
+          Locale('en', 'US'),
+          Locale('gu', 'IN'),
+          Locale('hi', 'IN'),
+          Locale('fil', 'PH'),
+          Locale('vi', 'VN'),
+          Locale('tr', 'TR'),
+          Locale('th', 'TH'),
+          Locale('ms', 'MY'),
+          Locale('id', 'ID'),
+          Locale('ar', 'EG'),
+        ],
+
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // ------------------------------------------------
         // THEME MODE
         // ------------------------------------------------

@@ -5,17 +5,51 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="297eef14-14cb-4358-9b3b-507a3f7983eb" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/lib/services/ads/banner_ad_manager.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/dark_mode.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/defualt_game.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/gird.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/hints.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/light_mode.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/privacy_policy.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/reset.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/sound-on.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/system_tap.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/translation.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/version.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/vibrate.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/zoom-in.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/assets/images/zoom-out.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/constants/app_assets.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/constants/app_languages.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/ar_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/en_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/es_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/fil_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/gu_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/hi_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/id_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/ms_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/pt_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/th_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/tr_translations.dart" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/lib/localization/translations/vi_translations.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/libraries/Dart_Packages.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/libraries/Dart_Packages.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/libraries/Flutter_Plugins.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/libraries/Flutter_Plugins.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/android/app/build.gradle.kts" beforeDir="false" afterPath="$PROJECT_DIR$/android/app/build.gradle.kts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved" beforeDir="false" afterPath="$PROJECT_DIR$/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved" beforeDir="false" afterPath="$PROJECT_DIR$/ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/controller/app_language_controller.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/controller/app_language_controller.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/language/language_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/language/language_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/language/language_selection_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/language/language_selection_screen.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/localization/app_translations.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/localization/app_translations.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/main.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/screen/game/game_intro_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screen/game/game_intro_screen.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/screen/level/level_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screen/level/level_screen.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/screen/settings/settings_screen.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/screen/settings/settings_screen.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/services/ads/banner_ad_service.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/services/ads/banner_ad_service.dart" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/services/ads/native_ad_service.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/services/ads/native_ad_service.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/services/remote_config_service.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/services/remote_config_service.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/widgets/app_switch.dart" beforeDir="false" afterPath="$PROJECT_DIR$/lib/widgets/app_switch.dart" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/pubspec.lock" beforeDir="false" afterPath="$PROJECT_DIR$/pubspec.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pubspec.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/pubspec.yaml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -74,21 +108,22 @@
     &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
     &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
     &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;com.google.services.firebase.aqiPopupShown&quot;: &quot;true&quot;,
     &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;ads-request-optimization&quot;,
     &quot;io.flutter.project.isFirstOpen&quot;: &quot;true&quot;,
     &quot;io.flutter.reload.alreadyRun&quot;: &quot;true&quot;,
     &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/imac/Documents/GitHub/arrow-game-flutter/assets/videos&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/Users/imac/Documents/GitHub/arrow-game-flutter/assets/images&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;AndroidSdkUpdater&quot;,
     &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;
   }
 }</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/assets/images" />
       <recent name="$PROJECT_DIR$/assets/videos" />
       <recent name="$PROJECT_DIR$/assets/fonts" />
-      <recent name="$PROJECT_DIR$/assets/images" />
       <recent name="$PROJECT_DIR$/assets/audios" />
       <recent name="$PROJECT_DIR$/android" />
     </key>
@@ -101,6 +136,11 @@
     </key>
   </component>
   <component name="RunManager">
+    <configuration default="true" type="Application" factoryName="Application">
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
     <configuration name="main.dart" type="FlutterRunConfigurationType" factoryName="Flutter">
       <option name="filePath" value="$PROJECT_DIR$/lib/main.dart" />
       <method v="2" />

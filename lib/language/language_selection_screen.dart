@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../constants/app_font_size.dart';
+import '../constants/app_languages.dart';
 import '../controller/app_language_controller.dart';
 import '../controller/theme_controller.dart';
 import '../screen/onboarding/onboarding_screen.dart';
+import '../services/ads/ad_config.dart';
+import '../services/ads/native_ad_service.dart';
+import '../services/remote_config_service.dart';
 import '../services/vibration_service.dart';
 import '../storage/settings_storage.dart';
 
@@ -31,12 +35,6 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
   static const Color _lightSurface = Color(0xFFFFFFFF);
   static const Color _lightText = Color(0xFF14162A);
   static const Color _lightMuted = Color(0xFF6F7390);
-
-  static const List<Map<String, String>> _languages = [
-    {'code': 'en', 'native': 'English', 'english': 'English'},
-    {'code': 'gu', 'native': 'ગુજરાતી', 'english': 'Gujarati'},
-    {'code': 'hi', 'native': 'हिन्दी', 'english': 'Hindi'},
-  ];
 
   late final ThemeController _themeController;
   late final AppLanguageController _languageController;
@@ -88,6 +86,11 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
           ? Colors.white.withValues(alpha: 0.08)
           : Colors.black.withValues(alpha: 0.055);
 
+      // Master switch + native switch from Remote Config.
+      // Master switch + native switch + this screen's switch.
+      final showAd = AdConfig.nativeEnabled &&
+          RemoteConfigService.instance.nativeLanguageSelectionEnabled;
+
       // Back button / swipe back is blocked so this step can't be skipped.
       return PopScope(
         canPop: false,
@@ -113,10 +116,25 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
                       child: ListView.separated(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
-                        itemCount: _languages.length,
+                        itemCount: AppLanguages.languages.length + (showAd ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 14),
                         itemBuilder: (context, index) {
-                          final lang = _languages[index];
+                          // Native ad card goes after the last language.
+                          if (showAd && index == AppLanguages.languages.length) {
+                            return NativeAdService(
+                              key: const ValueKey(
+                                'language_selection_native_ad',
+                              ),
+                              placement: 'language_selection',
+                              accent: _accent,
+                              isDark: isDark,
+                              surface: surface,
+                              textPrimary: ink,
+                              textSecondary: muted,
+                            );
+                          }
+
+                          final lang = AppLanguages.languages[index];
                           final code = lang['code']!;
                           final selected = selectedCode == code;
 
@@ -173,7 +191,7 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
             height: 48,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
+              gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [_accent, _accentDeep],
@@ -384,7 +402,8 @@ class _LanguageSelectionScreenState extends State<LanguageSelectionScreen> {
 
   Widget _buildContinueButton() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+      // Top gap keeps the button away from the ad (avoids accidental clicks).
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: SizedBox(
         width: double.infinity,
         height: 59,

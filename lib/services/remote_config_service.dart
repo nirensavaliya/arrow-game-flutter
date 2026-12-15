@@ -90,6 +90,9 @@ class RemoteConfigService {
     'test_native_id_ios': '',
     // Show one native ad after every N Level. 0 = never.
     'native_every_levels': '',
+    // Per-screen native ad switches.
+    'native_language_enabled': '',
+    'native_language_selection_enabled': '',
 
     // ==================== FORCE UPDATE ====================
     // All empty on purpose. Set the real values in Firebase Console.
@@ -312,6 +315,12 @@ class RemoteConfigService {
 
   int get nativeEveryLevel =>
       _int('native_every_levels').clamp(0, 1000).toInt();
+
+  // Per-screen native switches (also require adsEnabled + nativeEnabled).
+  bool get nativeLanguageEnabled => _bool('native_language_enabled');
+
+  bool get nativeLanguageSelectionEnabled =>
+      _bool('native_language_selection_enabled');
 
   // ==================== Force Update ====================
 

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -32,49 +33,80 @@ class AppSwitch extends StatelessWidget {
           ? const Color(0xFF383C50)
           : inactiveColor;
 
+      final thumbColor =
+      isDark ? const Color(0xFFF4F5FF) : Colors.white;
+
       return Transform.scale(
         scale: scale,
         alignment: Alignment.centerRight,
-        child: GestureDetector(
-          onTap: () => onChanged(!value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeInOutCubic,
-            width: 48,
-            height: 28,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: trackColor,
-              borderRadius: BorderRadius.circular(30),
-
-              boxShadow: [
-                if (value)
-                  BoxShadow(
-                    color: activeColor.withValues(alpha: 0.20),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
+        child: Semantics(
+          button: true,
+          toggled: value,
+          label: 'Switch',
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(!value),
+            child: SizedBox(
+              width: 54,
+              height: 42,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  width: 50,
+                  height: 30,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: trackColor,
+                    borderRadius: BorderRadius.circular(30),
+                    boxShadow: [
+                      if (value)
+                        BoxShadow(
+                          color: activeColor.withValues(alpha: 0.22),
+                          blurRadius: 10,
+                          spreadRadius: 0,
+                          offset: const Offset(0, 3),
+                        ),
+                    ],
                   ),
-              ],
-            ),
-            child: AnimatedAlign(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeInOutCubic,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFFF2F3FF) : Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.18 : 0.08,
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    alignment: value
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: AnimatedScale(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      scale: value ? 1.0 : 0.96,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: thumbColor,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: isDark ? 0.20 : 0.10,
+                              ),
+                              blurRadius: 5,
+                              offset: const Offset(0, 2),
+                            ),
+                            BoxShadow(
+                              color: Colors.white.withValues(
+                                alpha: isDark ? 0.08 : 0.65,
+                              ),
+                              blurRadius: 2,
+                              offset: const Offset(0, -1),
+                            ),
+                          ],
+                        ),
                       ),
-                      blurRadius: 3,
-                      offset: const Offset(0, 1),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

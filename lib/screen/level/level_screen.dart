@@ -1031,7 +1031,7 @@ class _LevelScreenState extends State<LevelScreen>
                       child: isCurrent
                           ? Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
+                                horizontal: 6,
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(

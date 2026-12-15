@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../constants/app_assets.dart';
 import '../../constants/app_font_size.dart';
 import '../../controller/app_language_controller.dart';
 import '../../controller/game_controller.dart';
@@ -87,15 +88,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Color get _dialogOptionColor =>
       _isDark ? const Color(0xFF1B1E2C) : const Color(0xFFF3F4FA);
 
-  List<BoxShadow> get _cardShadow => [
-    BoxShadow(
-      color: _isDark
-          ? Colors.black.withValues(alpha: 0.25)
-          : const Color(0xFF8175FF).withValues(alpha: 0.055),
-      blurRadius: 24,
-      offset: const Offset(0, 9),
-    ),
-  ];
 
   @override
   void initState() {
@@ -188,133 +180,120 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Icons.sports_esports_rounded,
                           ),
 
-                          const SizedBox(height: 13),
-                          _buildSettingsCard([
-                            _buildSwitchTile(
-                              icon: Icons.volume_up_rounded,
-                              iconColor: _accent,
-                              title: 'sound_effects'.tr,
-                              subtitle: 'sound_effects_subtitle'.tr,
-                              value: _soundEnabled,
-                              onChanged: (value) async {
-                                setState(() => _soundEnabled = value);
-                                await SettingsStorage.setSoundEnabled(value);
-                              },
-                            ),
-                            _buildDivider(),
-                            _buildSwitchTile(
-                              icon: Icons.touch_app_rounded,
-                              iconColor: const Color(0xFFFFB34F),
-                              title: 'system_tap_sound'.tr,
-                              subtitle: 'system_tap_subtitle'.tr,
-                              value: _systemTapSoundEnabled,
-                              onChanged: (value) async {
-                                setState(() {
-                                  _systemTapSoundEnabled = value;
-                                });
-                                await SettingsStorage.setSystemTapSoundEnabled(
-                                  value,
-                                );
-                              },
-                            ),
-                            _buildDivider(),
-                            _buildSwitchTile(
-                              icon: Icons.vibration_rounded,
-                              iconColor: const Color(0xFF35D68A),
-                              title: 'vibration'.tr,
-                              subtitle: 'vibration_subtitle'.tr,
-                              value: _vibrationEnabled,
-                              onChanged: (value) async {
-                                setState(() => _vibrationEnabled = value);
-                                await SettingsStorage.setVibrationEnabled(
-                                  value,
-                                );
-                              },
-                            ),
-                            _buildDivider(),
-                            _buildActionTile(
-                              icon: Icons.timer_rounded,
-                              iconColor: const Color(0xFFFFB34F),
-                              title: 'default_game_mode'.tr,
-                              subtitle: _modeLabel(_defaultMode),
-                              onTap: _showGameModeDialog,
-                            ),
-                          ]),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 10),
 
-                          // CUSTOMIZATION
-                          // _sectionTitle(
-                          //   'Customization',
-                          //   Icons.palette_rounded,
-                          // ),
-                          // const SizedBox(height: 13),
-                          //
-                          // _buildCustomizationCard(),
-                          const SizedBox(height: 20),
+                          _buildSwitchTile(
+                            icon: AppAssets.sound,
+                            iconColor: const Color(0xFF8175FF),
+                            title: 'sound_effects'.tr,
+                            subtitle: 'sound_effects_subtitle'.tr,
+                            value: _soundEnabled,
+                            onChanged: (value) async {
+                              setState(() => _soundEnabled = value);
+                              await SettingsStorage.setSoundEnabled(value);
+                            },
+                          ),
+
+                          _buildSwitchTile(
+                            icon: AppAssets.systemTap,
+                            iconColor: const Color(0xFFFFB34F),
+                            title: 'system_tap_sound'.tr,
+                            subtitle: 'system_tap_subtitle'.tr,
+                            value: _systemTapSoundEnabled,
+                            onChanged: (value) async {
+                              setState(() => _systemTapSoundEnabled = value);
+                              await SettingsStorage.setSystemTapSoundEnabled(
+                                value,
+                              );
+                            },
+                          ),
+
+                          _buildSwitchTile(
+                            icon: AppAssets.vibration,
+                            iconColor: const Color(0xFF35D68A),
+                            title: 'vibration'.tr,
+                            subtitle: 'vibration_subtitle'.tr,
+                            value: _vibrationEnabled,
+                            onChanged: (value) async {
+                              setState(() => _vibrationEnabled = value);
+                              await SettingsStorage.setVibrationEnabled(value);
+                            },
+                          ),
+
+                          _buildActionTile(
+                            icon: AppAssets.defaultGame,
+                            iconColor: const Color(0xFF6D9FFF),
+                            title: 'default_game_mode'.tr,
+                            subtitle: _modeLabel(_defaultMode),
+                            onTap: _showGameModeDialog,
+                          ),
+
+                          const SizedBox(height: 16),
 
                           // PREFERENCES
                           _sectionTitle('preferences'.tr, Icons.tune_rounded),
 
-                          const SizedBox(height: 13),
-                          _buildSettingsCard([
-                            _buildSwitchTile(
-                              icon: Icons.dark_mode_rounded,
-                              iconColor: const Color(0xFF6D9FFF),
-                              title: 'dark_mode'.tr,
-                              subtitle: 'dark_mode_subtitle'.tr,
-                              value: _darkModeEnabled,
-                              onChanged: (value) async {
-                                setState(() => _darkModeEnabled = value);
-                                await _themeController.toggleTheme(value);
-                              },
+                          const SizedBox(height: 10),
+
+                          _buildSwitchTile(
+                            icon: _isDark
+                                ? AppAssets.darkMode
+                                : AppAssets.lightMode,
+                            iconColor: const Color(0xFF8175FF),
+                            title: 'dark_mode'.tr,
+                            subtitle: 'dark_mode_subtitle'.tr,
+                            value: _darkModeEnabled,
+                            onChanged: (value) async {
+                              setState(() => _darkModeEnabled = value);
+                              await _themeController.toggleTheme(value);
+                            },
+                          ),
+
+                          _buildActionTile(
+                            icon: AppAssets.translation,
+                            iconColor: const Color(0xFF39BDEB),
+                            title: 'language'.tr,
+                            subtitle: Get.find<AppLanguageController>()
+                                .selectedLanguageName,
+                            onTap: () => Get.to(
+                              () => const LanguageScreen(),
+                              transition: Transition.rightToLeft,
+                              duration: const Duration(milliseconds: 350),
                             ),
-                            _buildDivider(),
-                            _buildActionTile(
-                              icon: Icons.language_rounded,
-                              iconColor: const Color(0xFF35D68A),
-                              title: 'language'.tr,
-                              subtitle: Get.find<AppLanguageController>()
-                                  .selectedLanguageName,
-                              onTap: () => Get.to(
-                                () => const LanguageScreen(),
-                                transition: Transition.rightToLeft,
-                                duration: const Duration(milliseconds: 350),
-                              ),
-                            ),
-                            _buildDivider(),
-                            _buildActionTile(
-                              icon: Icons.restart_alt_rounded,
-                              iconColor: _red,
-                              title: 'reset_progress'.tr,
-                              subtitle: 'reset_progress_subtitle'.tr,
-                              onTap: _confirmReset,
-                              danger: true,
-                            ),
-                          ]),
-                          const SizedBox(height: 20),
+                          ),
+
+                          _buildActionTile(
+                            icon: AppAssets.resetProgress,
+                            iconColor: const Color(0xFFF06470),
+                            title: 'reset_progress'.tr,
+                            subtitle: 'reset_progress_subtitle'.tr,
+                            onTap: _confirmReset,
+                            danger: true,
+                          ),
+
+                          const SizedBox(height: 16),
 
                           // ABOUT
                           _sectionTitle('about'.tr, Icons.info_outline_rounded),
 
-                          const SizedBox(height: 13),
-                          _buildSettingsCard([
-                            _buildActionTile(
-                              icon: Icons.shield_outlined,
-                              iconColor: _accent,
-                              title: 'privacy_policy'.tr,
-                              subtitle: 'privacy_subtitle'.tr,
-                              onTap: _openPrivacyPolicy,
-                            ),
-                            _buildDivider(),
-                            _buildActionTile(
-                              icon: Icons.info_outline_rounded,
-                              iconColor: const Color(0xFF6D9FFF),
-                              title: 'app_version'.tr,
-                              subtitle: _appVersion,
-                              showArrow: false,
-                              onTap: () {},
-                            ),
-                          ]),
+                          const SizedBox(height: 10),
+
+                          _buildActionTile(
+                            icon: AppAssets.privacy,
+                            iconColor: const Color(0xFF35D68A),
+                            title: 'privacy_policy'.tr,
+                            subtitle: 'privacy_subtitle'.tr,
+                            onTap: _openPrivacyPolicy,
+                          ),
+
+                          _buildActionTile(
+                            icon: AppAssets.about,
+                            iconColor: const Color(0xFF8294B5),
+                            title: 'app_version'.tr,
+                            subtitle: _appVersion,
+                            showArrow: false,
+                            onTap: () {},
+                          ),
                         ],
                       ),
                     ),
@@ -466,32 +445,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  // --------------------------------------------------
-  // SETTINGS CARD
-  // --------------------------------------------------
-
-  Widget _buildSettingsCard(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: _cardBorder),
-        boxShadow: _cardShadow,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(25),
-        child: Column(children: children),
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Padding(
-      padding: const EdgeInsets.only(left: 76, right: 18),
-      child: Divider(height: 1, thickness: 1, color: _dividerColor),
     );
   }
 
@@ -648,12 +601,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  // --------------------------------------------------
   // SWITCH TILE
-  // --------------------------------------------------
-
   Widget _buildSwitchTile({
-    required IconData icon,
+    required String icon,
     required Color iconColor,
     required String title,
     required String subtitle,
@@ -661,55 +611,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-      child: Row(
-        children: [
-          _buildIconBox(icon, iconColor),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: _ink,
-                    fontSize: _fs(AppFontSize.lg),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: _isDark
+              ? const Color(0xFF151824).withValues(alpha: 0.75)
+              : Colors.white.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _isDark
+                ? Colors.white.withValues(alpha: 0.055)
+                : const Color(0xFFE9EBF2),
+          ),
+        ),
+        child: Row(
+          children: [
+            _buildIconBox(icon, iconColor),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _ink,
+                      fontSize: _fs(AppFontSize.lg),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: _muted,
-                    fontSize: _fs(AppFontSize.xs + 0.5),
-                    fontWeight: FontWeight.w500,
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: _fs(AppFontSize.xs + 0.5),
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          AppSwitch(
-            value: value,
-            onChanged: (newValue) async {
-              await SettingsStorage.playSystemTapSound();
-              VibrationService.tap();
-              onChanged(newValue);
-            },
-          ),
-        ],
+            const SizedBox(width: 8),
+            AppSwitch(
+              value: value,
+              onChanged: (newValue) {
+                // Update setting immediately.
+                onChanged(newValue);
+
+                // Do not wait for feedback before updating the UI.
+                SettingsStorage.playSystemTapSound();
+                VibrationService.tap();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  // --------------------------------------------------
   // ACTION TILE
-  // --------------------------------------------------
-
   Widget _buildActionTile({
-    required IconData icon,
+    required String icon,
     required Color iconColor,
     required String title,
     required String subtitle,
@@ -717,229 +688,378 @@ class _SettingsScreenState extends State<SettingsScreen> {
     bool showArrow = true,
     bool danger = false,
   }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () async {
-          await SettingsStorage.playSystemTapSound();
-          VibrationService.tap();
-          onTap();
-        },
-        splashColor: iconColor.withValues(alpha: 0.08),
-        highlightColor: iconColor.withValues(alpha: 0.04),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-          child: Row(
-            children: [
-              _buildIconBox(icon, iconColor),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: danger ? _red : _ink,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: _muted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () async {
+            await SettingsStorage.playSystemTapSound();
+            VibrationService.tap();
+            onTap();
+          },
+          splashColor: iconColor.withValues(alpha: 0.08),
+          highlightColor: iconColor.withValues(alpha: 0.04),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: _isDark
+                  ? const Color(0xFF151824).withValues(alpha: 0.75)
+                  : Colors.white.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(
+                color: _isDark
+                    ? Colors.white.withValues(alpha: 0.055)
+                    : const Color(0xFFE9EBF2),
               ),
-              if (showArrow)
-                Container(
-                  width: 29,
-                  height: 29,
-                  decoration: BoxDecoration(
-                    color: _isDark
-                        ? Colors.white.withValues(alpha: 0.055)
-                        : const Color(0xFFF2F3F9),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: _muted,
-                    size: 19,
+            ),
+            child: Row(
+              children: [
+                _buildIconBox(icon, iconColor),
+                const SizedBox(width: 13),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: danger ? _red : _ink,
+                          fontSize: _fs(AppFontSize.lg),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _muted,
+                          fontSize: _fs(AppFontSize.xs + 0.5),
+                          fontWeight: FontWeight.w500,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-            ],
+
+                if (showArrow) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: _isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : const Color(0xFFF2F3F8),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: danger ? _red.withValues(alpha: 0.75) : _muted,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // --------------------------------------------------
   // ICON BOX
-  // --------------------------------------------------
-
-  Widget _buildIconBox(IconData icon, Color color) {
-    return Container(
+  Widget _buildIconBox(String assetPath, Color color) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
       width: 45,
       height: 45,
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            color.withValues(alpha: _isDark ? 0.23 : 0.13),
-            color.withValues(alpha: _isDark ? 0.10 : 0.055),
+            color.withValues(alpha: _isDark ? 0.30 : 0.13),
+            color.withValues(alpha: _isDark ? 0.15 : 0.055),
           ],
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: color.withValues(alpha: 0.16)),
+        border: Border.all(color: color.withValues(alpha: 0.05)),
       ),
-      child: Icon(icon, color: color, size: 21),
+      child: Image.asset(
+        assetPath,
+        fit: BoxFit.contain,
+        color: color,
+        errorBuilder: (context, error, stackTrace) {
+          return Icon(
+            Icons.image_not_supported_outlined,
+            color: color,
+            size: 24,
+          );
+        },
+      ),
     );
   }
 
-  // --------------------------------------------------
   // DEFAULT GAME MODE DIALOG
-  // --------------------------------------------------
   void _showGameModeDialog() {
     final modes = ['normal_mode', 'timed_challenge', 'speed_run'];
 
     showDialog<void>(
       context: context,
+      barrierDismissible: true,
       builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: _surface,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(27),
-            side: BorderSide(color: _cardBorder),
-          ),
-          title: Text(
-            'default_game_mode'.tr,
-            style: TextStyle(
-              color: _ink,
-              fontWeight: FontWeight.w900,
-              fontSize: _fs(19),
-              letterSpacing: -0.4,
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 25),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: _cardBorder.withValues(alpha: 0.05)),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: _isDark ? 0.30 : 0.10),
+                  blurRadius: 35,
+                  offset: const Offset(0, 16),
+                ),
+              ],
             ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: modes.map((modeKey) {
-              final mode = modeKey.tr;
-
-              final selected =
-                  _defaultMode == mode ||
-                  (_defaultMode == 'Normal Mode' && modeKey == 'normal_mode');
-
-              final Color modeColor = modeKey == 'normal_mode'
-                  ? _accent
-                  : modeKey == 'timed_challenge'
-                  ? const Color(0xFFFFB34F)
-                  : const Color(0xFF35D68A);
-
-              final IconData modeIcon = modeKey == 'normal_mode'
-                  ? Icons.explore_rounded
-                  : modeKey == 'timed_challenge'
-                  ? Icons.timer_rounded
-                  : Icons.bolt_rounded;
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(17),
-                  onTap: () async {
-                    SettingsStorage.playSystemTapSound();
-                    VibrationService.tap();
-
-                    // Save the original English value because
-                    // SettingsStorage uses these values.
-                    final storageValue = modeKey == 'normal_mode'
-                        ? 'Normal Mode'
-                        : modeKey == 'timed_challenge'
-                        ? 'Timed Challenge'
-                        : 'Speed Run';
-
-                    await SettingsStorage.setDefaultGameMode(storageValue);
-
-                    if (!mounted || !dialogContext.mounted) return;
-
-                    setState(() => _defaultMode = storageValue);
-
-                    Navigator.pop(dialogContext);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? modeColor.withValues(alpha: _isDark ? 0.16 : 0.09)
-                          : _dialogOptionColor,
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: selected
-                            ? modeColor.withValues(alpha: 0.55)
-                            : _dividerColor,
-                        width: selected ? 1.3 : 1,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: _accent.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(
+                        Icons.sports_esports_rounded,
+                        color: _accent,
+                        size: 23,
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 37,
-                          height: 37,
-                          decoration: BoxDecoration(
-                            color: modeColor.withValues(alpha: 0.13),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(modeIcon, color: modeColor, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            mode,
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'default_game_mode'.tr,
                             style: TextStyle(
-                              color: selected ? modeColor : _ink,
-                              fontSize: _fs(AppFontSize.md),
-                              fontWeight: FontWeight.w800,
+                              color: _ink,
+                              fontSize: _fs(19),
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
                             ),
                           ),
-                        ),
-                        Icon(
-                          selected
-                              ? Icons.check_circle_rounded
-                              : Icons.circle_outlined,
-                          color: selected
-                              ? modeColor
-                              : _muted.withValues(alpha: 0.4),
-                          size: selected ? 21 : 20,
-                        ),
-                      ],
+                          const SizedBox(height: 2),
+                          Text(
+                            'Choose how you want to play',
+                            style: TextStyle(
+                              color: _muted,
+                              fontSize: _fs(12),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              );
-            }).toList(),
+
+                const SizedBox(height: 23),
+
+                ...modes.map((modeKey) {
+                  final mode = modeKey.tr;
+
+                  final storageValue = modeKey == 'normal_mode'
+                      ? 'Normal Mode'
+                      : modeKey == 'timed_challenge'
+                      ? 'Timed Challenge'
+                      : 'Speed Run';
+
+                  final selected =
+                      _defaultMode == storageValue ||
+                      (_defaultMode == 'Normal Mode' &&
+                          modeKey == 'normal_mode');
+
+                  final Color modeColor = modeKey == 'normal_mode'
+                      ? _accent
+                      : modeKey == 'timed_challenge'
+                      ? const Color(0xFFFFB34F)
+                      : const Color(0xFF35D68A);
+
+                  final IconData modeIcon = modeKey == 'normal_mode'
+                      ? Icons.explore_rounded
+                      : modeKey == 'timed_challenge'
+                      ? Icons.timer_rounded
+                      : Icons.bolt_rounded;
+
+                  final String description = modeKey == 'normal_mode'
+                      ? 'Play at your own pace'
+                      : modeKey == 'timed_challenge'
+                      ? 'Complete levels against the clock'
+                      : 'Solve puzzles as quickly as possible';
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(22),
+                        onTap: () async {
+                          SettingsStorage.playSystemTapSound();
+                          VibrationService.tap();
+
+                          await SettingsStorage.setDefaultGameMode(
+                            storageValue,
+                          );
+
+                          if (!mounted || !dialogContext.mounted) return;
+
+                          setState(() => _defaultMode = storageValue);
+
+                          Navigator.pop(dialogContext);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? modeColor.withValues(
+                                    alpha: _isDark ? 0.15 : 0.075,
+                                  )
+                                : _dialogOptionColor,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: selected
+                                  ? modeColor.withValues(alpha: 0.65)
+                                  : _dividerColor,
+                              width: selected ? 1.35 : 1,
+                            ),
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: modeColor.withValues(alpha: 0.08),
+                                      blurRadius: 14,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : [],
+                          ),
+                          child: Row(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 240),
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: modeColor.withValues(
+                                    alpha: selected ? 0.19 : 0.11,
+                                  ),
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Icon(
+                                  modeIcon,
+                                  color: modeColor,
+                                  size: 23,
+                                ),
+                              ),
+                              const SizedBox(width: 13),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      mode,
+                                      style: TextStyle(
+                                        color: selected ? modeColor : _ink,
+                                        fontSize: _fs(14),
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      description,
+                                      style: TextStyle(
+                                        color: _muted,
+                                        fontSize: _fs(11),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 220),
+                                width: 23,
+                                height: 23,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: selected
+                                      ? modeColor
+                                      : Colors.transparent,
+                                  border: Border.all(
+                                    color: selected
+                                        ? modeColor
+                                        : _muted.withValues(alpha: 0.35),
+                                    width: selected ? 0 : 1.5,
+                                  ),
+                                ),
+                                child: AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 180),
+                                  child: selected
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          key: ValueKey('selected'),
+                                          color: Colors.white,
+                                          size: 15,
+                                        )
+                                      : const SizedBox(
+                                          key: ValueKey('unselected'),
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
-  // --------------------------------------------------
   // RESET PROGRESS
-  // --------------------------------------------------
-
   void _confirmReset() {
     if (_isResetting) return;
 
@@ -950,163 +1070,226 @@ class _SettingsScreenState extends State<SettingsScreen> {
         canPop: !_isResetting,
         child: StatefulBuilder(
           builder: (dialogContext, setDialogState) {
-            return AlertDialog(
-              backgroundColor: _surface,
-              surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(27),
-                side: BorderSide(color: _cardBorder),
-              ),
-              icon: Container(
-                width: 57,
-                height: 57,
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 25),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(22, 23, 22, 20),
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _red.withValues(alpha: _isDark ? 0.18 : 0.10),
-                ),
-                child: const Icon(
-                  Icons.restart_alt_rounded,
-                  color: _red,
-                  size: 29,
-                ),
-              ),
-              title: Text(
-                'reset_progress_question'.tr,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _ink,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              content: Text(
-                'reset_progress_message'.tr,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: _muted,
-                  height: 1.5,
-                  fontSize: _fs(AppFontSize.md),
-                ),
-              ),
-              actionsAlignment: MainAxisAlignment.center,
-              actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              actions: [
-                TextButton(
-                  onPressed: _isResetting
-                      ? null
-                      : () {
-                          SettingsStorage.playSystemTapSound();
-                          VibrationService.tap();
-
-                          if (isDialogOpen) {
-                            isDialogOpen = false;
-                            Navigator.of(dialogContext).pop();
-                          }
-                        },
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 14,
+                  color: _surface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: _cardBorder),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: _isDark ? 0.32 : 0.10,
+                      ),
+                      blurRadius: 35,
+                      offset: const Offset(0, 16),
                     ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: Text(
-                    'cancel'.tr,
-                    style: TextStyle(
-                      color: _isResetting
-                          ? _muted.withValues(alpha: 0.4)
-                          : _muted,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  ],
                 ),
-                ElevatedButton(
-                  onPressed: _isResetting
-                      ? null
-                      : () async {
-                          SettingsStorage.playSystemTapSound();
-                          VibrationService.tap();
-
-                          // Prevent multiple reset requests.
-                          if (_isResetting) return;
-
-                          setDialogState(() {
-                            _isResetting = true;
-                          });
-
-                          try {
-                            if (Get.isRegistered<GameController>()) {
-                              await Get.find<GameController>()
-                                  .resetAllProgress();
-                            } else {
-                              await Future.wait([
-                                GameStorage.clearProgress(GameMode.normal.name),
-                                GameStorage.clearProgress(
-                                  GameMode.timedChallenge.name,
-                                ),
-                                GameStorage.clearProgress(
-                                  GameMode.speedRun.name,
-                                ),
-                              ]);
-                            }
-
-                            if (!mounted || !dialogContext.mounted) return;
-
-                            // Close the dialog exactly once.
-                            if (isDialogOpen) {
-                              isDialogOpen = false;
-                              Navigator.of(dialogContext).pop();
-                            }
-
-                            _showSnackbar(
-                              'progress_reset'.tr,
-                              'progress_reset_message'.tr,
-                            );
-                          } catch (e) {
-                            if (!mounted || !dialogContext.mounted) return;
-
-                            setDialogState(() {
-                              _isResetting = false;
-                            });
-
-                            _showSnackbar(
-                              'reset_failed'.tr,
-                              'reset_failed_message'.tr,
-                            );
-                          } finally {
-                            _isResetting = false;
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _red,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _red.withValues(alpha: 0.5),
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 26,
-                      vertical: 14,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  child: _isResetting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          'reset'.tr,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Warning icon
+                    Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _red.withValues(
+                          alpha: _isDark ? 0.16 : 0.09,
                         ),
+                        border: Border.all(
+                          color: _red.withValues(alpha: 0.20),
+                          width: 1,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.restart_alt_rounded,
+                        color: _red,
+                        size: 33,
+                      ),
+                    ),
+
+                    const SizedBox(height: 19),
+
+                    // Title
+                    Text(
+                      'reset_progress_question'.tr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: _fs(19),
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    // Description
+                    Text(
+                      'reset_progress_message'.tr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: _fs(AppFontSize.md),
+                        height: 1.55,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+
+                     const SizedBox(height: 23),
+
+                    // Action buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: _isResetting
+                                ? null
+                                : () {
+                              SettingsStorage.playSystemTapSound();
+                              VibrationService.tap();
+
+                              if (isDialogOpen) {
+                                isDialogOpen = false;
+                                Navigator.of(dialogContext).pop();
+                              }
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _muted,
+                              disabledForegroundColor:
+                              _muted.withValues(alpha: 0.4),
+                              side: BorderSide(
+                                color: _dividerColor,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: Text(
+                              'cancel'.tr,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 11),
+
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: _isResetting
+                                ? null
+                                : () async {
+                              SettingsStorage.playSystemTapSound();
+                              VibrationService.tap();
+
+                              if (_isResetting) return;
+
+                              setDialogState(() {
+                                _isResetting = true;
+                              });
+
+                              try {
+                                if (Get.isRegistered<GameController>()) {
+                                  await Get.find<GameController>()
+                                      .resetAllProgress();
+                                } else {
+                                  await Future.wait([
+                                    GameStorage.clearProgress(
+                                      GameMode.normal.name,
+                                    ),
+                                    GameStorage.clearProgress(
+                                      GameMode.timedChallenge.name,
+                                    ),
+                                    GameStorage.clearProgress(
+                                      GameMode.speedRun.name,
+                                    ),
+                                  ]);
+                                }
+
+                                if (!mounted ||
+                                    !dialogContext.mounted) {
+                                  return;
+                                }
+
+                                if (isDialogOpen) {
+                                  isDialogOpen = false;
+                                  Navigator.of(dialogContext).pop();
+                                }
+
+                                _showSnackbar(
+                                  'progress_reset'.tr,
+                                  'progress_reset_message'.tr,
+                                );
+                              } catch (e) {
+                                if (!mounted ||
+                                    !dialogContext.mounted) {
+                                  return;
+                                }
+
+                                setDialogState(() {
+                                  _isResetting = false;
+                                });
+
+                                _showSnackbar(
+                                  'reset_failed'.tr,
+                                  'reset_failed_message'.tr,
+                                );
+                              } finally {
+                                _isResetting = false;
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _red,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor:
+                              _red.withValues(alpha: 0.5),
+                              disabledForegroundColor: Colors.white70,
+                              elevation: 0,
+                              shadowColor: _red.withValues(alpha: 0.25),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: _isResetting
+                                  ? const SizedBox(
+                                key: ValueKey('loading'),
+                                width: 19,
+                                height: 19,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  color: Colors.white,
+                                ),
+                              )
+                                  : Text(
+                                'reset'.tr,
+                                key: const ValueKey('reset'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             );
           },
         ),
@@ -1115,10 +1298,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  // --------------------------------------------------
   // SNACKBAR
-  // --------------------------------------------------
-
   void _showSnackbar(String title, String message) {
     Get.snackbar(
       title,
@@ -1134,10 +1314,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-// --------------------------------------------------
 // MAZE BACKGROUND PAINTER
-// --------------------------------------------------
-
 class _SettingsMazePainter extends CustomPainter {
   final Color color;
 
