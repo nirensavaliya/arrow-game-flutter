@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import '../services/notification_service.dart';
 
 class AppLanguageController extends GetxController {
   static const String _languageKey = 'app_language';
@@ -10,9 +14,26 @@ class AppLanguageController extends GetxController {
   final GetStorage _storage = GetStorage();
 
   Future<void> loadLanguage() async {
-    final savedLanguage = _storage.read<String>(_languageKey) ?? 'en';
+    final savedLanguage =
+        _storage.read<String>(_languageKey) ??
+        languageForDevice(Get.deviceLocale?.languageCode);
 
     locale.value = _localeFromCode(savedLanguage);
+  }
+
+  static const Set<String> _supported = {
+    'en', 'gu', 'hi', 'fil', 'vi', 'tr', 'th', 'ms', 'id', 'ar', 'pt', 'es',
+  };
+
+  /// App language to start with, from the phone's language. Some Android
+  /// versions still report the old codes 'in' (Indonesian) and 'tl' (Filipino).
+  static String languageForDevice(String? deviceCode) {
+    final code = switch (deviceCode) {
+      'in' => 'id',
+      'tl' => 'fil',
+      final other => other,
+    };
+    return _supported.contains(code) ? code! : 'en';
   }
 
   Future<void> changeLanguage(String languageCode) async {
@@ -23,6 +44,9 @@ class AppLanguageController extends GetxController {
     locale.value = newLocale;
 
     Get.updateLocale(newLocale);
+
+    // Reminders already booked still carry the old language.
+    unawaited(NotificationService.instance.refresh());
   }
 
   Locale _localeFromCode(String code) {

@@ -48,6 +48,8 @@ dependencies:
   url_launcher: ^6.3.3
   video_player: ^2.14.1
   showcaseview: ^5.1.0
+  flutter_local_notifications: ^20.1.0
+  timezone: ^0.10.1
 
 dev_dependencies:
   flutter_test:

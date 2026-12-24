@@ -12,6 +12,8 @@ import '../../controller/game_controller.dart';
 import '../../controller/theme_controller.dart';
 import '../../modes/game_mode.dart';
 import '../../services/ads/banner_ad_service.dart';
+import '../../services/notification_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
 import '../../services/vibration_service.dart';
@@ -45,6 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _soundEnabled = true;
   bool _systemTapSoundEnabled = true;
   bool _vibrationEnabled = true;
+  bool _reminderEnabled = false;
   bool _darkModeEnabled = false;
   bool _isResetting = false;
   String _defaultMode = 'Normal Mode';
@@ -106,6 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _soundEnabled = SettingsStorage.getSoundEnabled();
     _systemTapSoundEnabled = SettingsStorage.getSystemTapSoundEnabled();
     _vibrationEnabled = SettingsStorage.getVibrationEnabled();
+    _reminderEnabled = GameStorage.isReminderEnabled();
     _darkModeEnabled = SettingsStorage.getDarkModeEnabled();
     _defaultMode = SettingsStorage.getDefaultGameMode();
   }
@@ -220,6 +224,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             },
                           ),
 
+                          if (RemoteConfigService.instance.dailyPuzzleEnabled)
+                            _buildSwitchTile(
+                              iconData: Icons.notifications_active_rounded,
+                              iconColor: const Color(0xFFFF7A8A),
+                              title: 'reminder_title'.tr,
+                              subtitle: 'reminder_subtitle'.tr,
+                              value: _reminderEnabled,
+                              onChanged: _setReminder,
+                            ),
+
                           _buildActionTile(
                             icon: AppAssets.defaultGame,
                             iconColor: const Color(0xFF6D9FFF),
@@ -227,6 +241,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             subtitle: _modeLabel(_defaultMode),
                             onTap: _showGameModeDialog,
                           ),
+
+                          const SizedBox(height: 16),
+
+                          _buildCustomizationCard(),
 
                           const SizedBox(height: 16),
 
@@ -497,7 +515,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       spacing: 6,
                       children: [
                         Text(
-                          'Personalize your game',
+                          'themes_card_title'.tr,
                           style: TextStyle(
                             color: _ink,
                             fontSize: _fs(AppFontSize.md),
@@ -527,7 +545,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      'Arrow & Board themes to match your style.',
+                      'themes_card_subtitle'.tr,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -572,7 +590,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Customize',
+                          'themes_card_button'.tr,
                           style: TextStyle(
                             color: _isDark
                                 ? const Color(0xFFAFA3FF)
@@ -602,8 +620,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // SWITCH TILE
+  Future<void> _setReminder(bool value) async {
+    setState(() => _reminderEnabled = value);
+
+    if (!value) {
+      await NotificationService.instance.disable();
+      return;
+    }
+
+    final granted = await NotificationService.instance.enable();
+    if (!mounted || granted) return;
+
+    setState(() => _reminderEnabled = false);
+    _showSnackbar('reminder_title'.tr, 'reminder_blocked'.tr);
+  }
+
   Widget _buildSwitchTile({
-    required String icon,
+    String? icon,
+    IconData? iconData,
     required Color iconColor,
     required String title,
     required String subtitle,
@@ -627,7 +661,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         child: Row(
           children: [
-            _buildIconBox(icon, iconColor),
+            _buildIconBox(icon, iconColor, iconData: iconData),
             const SizedBox(width: 13),
             Expanded(
               child: Column(
@@ -780,7 +814,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ICON BOX
-  Widget _buildIconBox(String assetPath, Color color) {
+  Widget _buildIconBox(String? assetPath, Color color, {IconData? iconData}) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       width: 45,
@@ -798,7 +832,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: BorderRadius.circular(15),
         border: Border.all(color: color.withValues(alpha: 0.05)),
       ),
-      child: Image.asset(
+      child: assetPath == null
+          ? Icon(iconData, color: color, size: 23)
+          : Image.asset(
         assetPath,
         fit: BoxFit.contain,
         color: color,

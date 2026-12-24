@@ -34,6 +34,7 @@
       this.appearanceProgress = 1.0,
       this.appearance,
       this.hintAnimation,
+      this.arrowColor,
     }) : super(repaint: _repaintOf(appearance, hintAnimation));
 
     static Listenable? _repaintOf(Animation<double>? a, Animation<double>? b) {
@@ -42,11 +43,18 @@
       return Listenable.merge(list);
     }
 
+    /// Colour of the equipped arrow theme; null draws the classic ink.
+    final Color? arrowColor;
+
     // COLORS
     Color get _arrowColor =>
-        isDark ? const Color(0xFFE4E8F5) : const Color(0xFF1B2233);
+        arrowColor ??
+        (isDark ? const Color(0xFFE4E8F5) : const Color(0xFF1B2233));
 
-    Color get _hintColor => const Color(0xFF2F80FF);
+    // Themed arrows may be blue, so the hint turns pink to stay visible.
+    Color get _hintColor => arrowColor == null
+        ? const Color(0xFF2F80FF)
+        : const Color(0xFFFF4DA6);
 
     Color get _blockedColor => const Color(0xFFFF4D5E);
 
@@ -531,7 +539,8 @@
     // REPAINT
     @override
     bool shouldRepaint(covariant ArrowPainter oldDelegate) {
-      return oldDelegate.arrows != arrows ||
+      return oldDelegate.arrowColor != arrowColor ||
+          oldDelegate.arrows != arrows ||
           oldDelegate.isDark != isDark ||
           oldDelegate.hintArrow != hintArrow ||
           oldDelegate.gridRows != gridRows ||

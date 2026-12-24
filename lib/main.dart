@@ -190,6 +190,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           Locale('ms', 'MY'),
           Locale('id', 'ID'),
           Locale('ar', 'EG'),
+          Locale('pt', 'BR'),
+          Locale.fromSubtags(
+            languageCode: 'es',
+            scriptCode: 'Latn',
+            countryCode: '419',
+          ),
         ],
 
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

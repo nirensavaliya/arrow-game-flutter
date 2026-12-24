@@ -102,6 +102,11 @@ class RemoteConfigService {
     'update_url_android': '',
     'update_url_ios': '',
 
+    // Newest version in the store. Older installs are offered it once a day
+    // and may keep playing. Empty = no offer. Format: 1.2.3
+    'latest_version_android': '',
+    'latest_version_ios': '',
+
     // ==================== Restarts ====================
     'initial_restarts': 5,
     'restarts_per_ad': 5,
@@ -121,20 +126,19 @@ class RemoteConfigService {
     // ==================== Hints / Ads ====================
     'initial_hints': 0,
     'hints_per_ad': 1,
+    'hint_coin_price': 50,
     'interstitial_every_levels': 5,
 
     // ==================== Coins ====================
-    'reward_base': 5,
-    'reward_step': 2,
-    'reward_max': 40,
     'combo_coins_4': 2,
     'combo_coins_5': 3,
     'combo_coins_7': 4,
     'combo_coins_10': 5,
 
-    // ==================== Ad bonus multipliers ====================
-    'bonus_multiplier_low': 1.2,
-    'bonus_multiplier_high': 1.5,
+    // ==================== Daily reward ====================
+    'daily_reward_enabled': true,
+    'daily_puzzle_enabled': true,
+    'daily_puzzle_coins': 50,
 
     // ==================== Rewarded Ad - Continue ====================
     'continue_lives': 2,
@@ -183,7 +187,7 @@ class RemoteConfigService {
       : (_defaults[key] as num).toDouble();
 
   bool _bool(String key) =>
-      _initialized ? _remoteConfig.getBool(key) : _defaults[key] as bool;
+      _initialized ? _remoteConfig.getBool(key) : _defaults[key] == true;
 
   String _string(String key) => _initialized
       ? _remoteConfig.getString(key).trim()
@@ -330,6 +334,10 @@ class RemoteConfigService {
 
   String get minVersionIos => _string('min_version_ios');
 
+  String get latestVersionAndroid => _string('latest_version_android');
+
+  String get latestVersionIos => _string('latest_version_ios');
+
   String get updateUrlAndroid => _string('update_url_android');
 
   String get updateUrlIos => _string('update_url_ios');
@@ -351,18 +359,15 @@ class RemoteConfigService {
 
   int get hintsPerAd => _int('hints_per_ad');
 
+  /// Coins for one hint. 0 turns buying hints off.
+  int get hintCoinPrice => _int('hint_coin_price').clamp(0, 9999).toInt();
+
   // Rewarded ads for hints (also requires adsEnabled + rewardedEnabled).
   bool get rewardedHintEnabled => _bool('rewarded_hint_enabled');
 
   int get interstitialEveryLevels => _int('interstitial_every_levels');
 
   // ==================== Coins ====================
-
-  int get rewardBase => _int('reward_base');
-
-  int get rewardStep => _int('reward_step');
-
-  int get rewardMax => _int('reward_max');
 
   int get comboCoins4 => _int('combo_coins_4');
 
@@ -371,10 +376,6 @@ class RemoteConfigService {
   int get comboCoins7 => _int('combo_coins_7');
 
   int get comboCoins10 => _int('combo_coins_10');
-
-  double get bonusMultiplierLow => _double('bonus_multiplier_low');
-
-  double get bonusMultiplierHigh => _double('bonus_multiplier_high');
 
   // ==================== Rewarded Ad - Continue ====================
 
@@ -390,6 +391,14 @@ class RemoteConfigService {
   bool get rewardedContinueEnabled => _bool('rewarded_continue_enabled');
 
   Future<bool> fetchAndActivate() => _remoteConfig.fetchAndActivate();
+
+  // ==================== Daily reward ====================
+
+  bool get dailyRewardEnabled => _bool('daily_reward_enabled');
+
+  bool get dailyPuzzleEnabled => _bool('daily_puzzle_enabled');
+
+  int get dailyPuzzleCoins => _int('daily_puzzle_coins').clamp(0, 999).toInt();
 
   // ==================== Master Arrow ====================
 

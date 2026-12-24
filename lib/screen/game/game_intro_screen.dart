@@ -6,14 +6,22 @@ import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../controller/game_controller.dart';
+import '../../model/daily_reward.dart';
 import '../../modes/game_mode.dart';
 import '../../modes/game_mode_config.dart';
 import '../../services/ads/ad_config.dart';
 import '../../services/ads/native_ad_service.dart';
+import '../../services/notification_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
+import '../../widgets/app_dialog.dart';
+import '../../widgets/daily_reward_dialog.dart';
+import '../../widgets/optional_update_dialog.dart';
 import '../../services/vibration_service.dart';
+import '../customization/customization_screen.dart';
 import '../level/level_screen.dart';
+import 'game_screen.dart';
 import '../settings/settings_screen.dart';
 
 class GameIntroScreen extends StatefulWidget {
@@ -139,6 +147,28 @@ class _GameIntroScreenState extends State<GameIntroScreen>
       vsync: this,
       duration: const Duration(seconds: 14),
     )..repeat(reverse: true);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Renews the coming days' reminders. Needs the app's translations.
+      NotificationService.instance.refresh();
+      _showStartDialogs();
+    });
+  }
+
+  /// One after the other, so the two never sit on top of each other.
+  Future<void> _showStartDialogs() async {
+    if (!mounted) return;
+    await showOptionalUpdateIfAvailable(context);
+    await _offerDailyReward();
+  }
+
+  Future<void> _offerDailyReward() async {
+    if (!mounted) return;
+
+    await showDailyRewardIfAvailable(context);
+
+    if (!mounted) return;
+    setState(() => _coinCount = GameStorage.totalCoins());
   }
 
   @override
@@ -250,6 +280,132 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     setState(() {
       _selectedMode = index;
     });
+  }
+
+  Future<void> _openDailyPuzzle() async {
+    VibrationService.tap();
+
+    await Get.to(
+      () => const GameScreen(),
+      arguments: {'mode': GameMode.normal.name, 'daily': true},
+      transition: Transition.rightToLeft,
+      duration: const Duration(milliseconds: 350),
+    );
+
+    if (!mounted) return;
+
+    setState(() => _coinCount = GameStorage.totalCoins());
+
+    await _offerReminder();
+  }
+
+  /// Offered once, right after the first solved puzzle, when the player knows
+  /// what they would be reminded of.
+  Future<void> _offerReminder() async {
+    final today = DailyReward.dayNumber(DateTime.now());
+    if (!GameStorage.isDailyPuzzleSolved(today) ||
+        GameStorage.isReminderAsked() ||
+        GameStorage.isReminderEnabled()) {
+      return;
+    }
+    await GameStorage.setReminderAsked();
+    if (!mounted) return;
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        icon: Icons.notifications_active_rounded,
+        title: 'reminder_ask_title'.tr,
+        message: 'reminder_ask_text'.tr,
+        actions: [
+          Row(
+            children: [
+              Expanded(
+                child: AppDialog.secondary(
+                  context: context,
+                  label: 'reminder_later'.tr,
+                  onPressed: () => Navigator.pop(context, false),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: AppDialog.primary(
+                  label: 'reminder_turn_on'.tr,
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (accepted == true) await NotificationService.instance.enable();
+  }
+
+  Widget _buildDailyPuzzleCard() {
+    final solved = GameStorage.isDailyPuzzleSolved(
+      DailyReward.dayNumber(DateTime.now()),
+    );
+    const accent = Color(0xFFFFB34F);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: Material(
+        color: _surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: _hairline),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: _openDailyPuzzle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(
+                  solved
+                      ? Icons.check_circle_rounded
+                      : Icons.extension_rounded,
+                  color: solved ? const Color(0xFF35D68A) : accent,
+                  size: 30,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'daily_puzzle'.tr,
+                        style: TextStyle(
+                          color: _textPrimary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: _f(AppFontSize.md),
+                        ),
+                      ),
+                      Text(
+                        solved
+                            ? 'daily_puzzle_solved'.tr
+                            : 'daily_puzzle_reward'.trParams({
+                                'count':
+                                    '${RemoteConfigService.instance.dailyPuzzleCoins}',
+                              }),
+                        style: TextStyle(
+                          color: _textSecondary,
+                          fontSize: _f(AppFontSize.sm),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: _textSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openSettings() async {
@@ -516,6 +672,8 @@ class _GameIntroScreenState extends State<GameIntroScreen>
                       },
                     ),
                   ),
+                  if (RemoteConfigService.instance.dailyPuzzleEnabled)
+                    _reveal(0.36, _buildDailyPuzzleCard()),
                   _reveal(0.42, _buildBottomBar(mode)),
                 ],
               ),
@@ -666,7 +824,30 @@ class _GameIntroScreenState extends State<GameIntroScreen>
   }
 
 
+  // The coins open the theme shop, where they are spent.
   Widget _buildCoinPill() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _openThemes,
+      child: _buildCoinPillBody(),
+    );
+  }
+
+  Future<void> _openThemes() async {
+    VibrationService.tap();
+
+    await Get.to(
+      () => const CustomizationScreen(),
+      transition: Transition.rightToLeft,
+      duration: const Duration(milliseconds: 350),
+    );
+
+    if (!mounted) return;
+
+    setState(() => _coinCount = GameStorage.totalCoins());
+  }
+
+  Widget _buildCoinPillBody() {
     return Container(
       height: 42,
       padding: const EdgeInsets.only(left: 5, right: 14),

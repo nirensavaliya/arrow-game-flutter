@@ -14,6 +14,7 @@ import '../../painter/grid_lines_painter.dart';
 import '../../painter/arrow_painter.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
+import '../../widgets/app_dialog.dart';
 import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
@@ -47,9 +48,25 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   static const Color _gold = Color(0xFFFFC857);
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+  /// Board themes are dark boards, so an equipped one draws in dark mode.
+  Color? _boardColor;
+  Map<String, dynamic>? _arrowTheme;
 
-  Color get _bg => _isDark ? _darkBg : _lightBg;
+  void _loadThemes() {
+    final board = GameStorage.equippedTheme('board')?['background'];
+    _boardColor = board is int ? Color(board) : null;
+    _arrowTheme = GameStorage.equippedTheme('arrow');
+  }
+
+  Color? get _themeArrowColor {
+    final value = _arrowTheme?[_isDark ? 'color' : 'deep'];
+    return value is int ? Color(value) : null;
+  }
+
+  bool get _isDark =>
+      _boardColor != null || Theme.of(context).brightness == Brightness.dark;
+
+  Color get _bg => _boardColor ?? (_isDark ? _darkBg : _lightBg);
 
   Color get _surface => _isDark ? _darkSurface : _lightSurface;
 
@@ -151,6 +168,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   int _prevArrows = -1;
 
   late GameMode _mode;
+  bool _daily = false;
   int? _requestedLevel;
 
   // Restart icon spin (each tap = one full counter-clockwise turn).
@@ -240,6 +258,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     if (args is Map) {
       modeName = args['mode']?.toString();
+      _daily = args['daily'] == true;
 
       final value = args['level'];
       if (value is num && value.toInt() > 0) {
@@ -658,8 +677,68 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       return;
     }
 
-    // Ads on, no hints left: offer the rewarded ad.
-    _watchAdForHint(c);
+    // Ads on, no hints left: pay with coins or watch a rewarded ad.
+    if (c.canBuyHint) {
+      _tapFeedback();
+      _offerHint(c);
+    } else {
+      _watchAdForHint(c);
+    }
+  }
+
+  Future<void> _offerHint(GameController c) async {
+    c.pauseGame();
+
+    final useCoins = await Get.dialog<bool>(
+      Builder(
+        builder: (context) => AppDialog(
+          icon: Icons.lightbulb_rounded,
+          color: const Color(0xFFFFB300),
+          title: 'hint'.tr,
+          message: 'showcase_hint_desc'.tr,
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: AppDialog.secondary(
+                    context: context,
+                    icon: Icons.play_circle_rounded,
+                    label: 'hint_watch_ad'.tr,
+                    onPressed: () => Get.back(result: false),
+                  ),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: AppDialog.primary(
+                    icon: Icons.monetization_on_rounded,
+                    label: 'hint_use_coins'.trParams({
+                      'count': '${c.hintCoinPrice}',
+                    }),
+                    onPressed: () => Get.back(result: true),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    c.resumeGame();
+
+    if (useCoins == true) {
+      if (c.buyHint()) {
+        _showPop(
+          icon: Icons.lightbulb_rounded,
+          color: const Color(0xFFFFB300),
+          big: 'pop_hint'.tr,
+          compact: true,
+        );
+      }
+    } else if (useCoins == false) {
+      _watchAdForHint(c);
+    }
   }
 
   // Tap sound (respects the "System Tap Sound" setting) + vibration.
@@ -880,15 +959,15 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _watchAdForBonus(GameController c, double multiplier) {
-    if (!mounted || !c.isWon.value || c.bonusClaimed.value) return;
+  void _watchAdForBonus(GameController c) {
+    if (!mounted || !c.isWon.value) return;
 
     _tapFeedback();
 
     _bonusAdService.showAd(
       onRewardEarned: () {
         if (!mounted) return;
-        c.claimBonusCoins(multiplier);
+        c.claimBonusCoins();
       },
       onUnavailable: () {
         if (!mounted) return;
@@ -907,6 +986,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _readArguments(); // sets _mode, which picks the rewarded unit
+    _loadThemes();
 
     // Only preloads if nothing is cached already (no duplicate requests).
     final c0 = Get.find<GameController>();
@@ -964,7 +1044,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
       final c = Get.find<GameController>();
 
-      c.openLevel(mode: _mode, requestedLevel: _requestedLevel);
+      if (_daily) {
+        c.openDailyPuzzle();
+      } else {
+        c.openLevel(mode: _mode, requestedLevel: _requestedLevel);
+      }
 
       // Detect cleared arrows from the list itself (the controller removes
       // arrows after their exit animation, not inside onBoardTap).
@@ -1235,7 +1319,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                     : 'result_out_of_lives'.tr,
 
                 message: won
-                    ? 'result_msg_won'.tr
+                    ? (c.isDaily.value
+                          ? 'daily_puzzle_solved'.tr
+                          : 'result_msg_won'.tr)
                     : timeUp
                     ? 'result_msg_time'.tr
                     : limitReached
@@ -1244,11 +1330,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                       })
                     : 'result_msg_lives'.tr,
 
-                primaryLabel: won ? 'next_level'.tr : 'try_again'.tr,
+                primaryLabel: won
+                    ? (c.isDaily.value
+                          ? 'daily_puzzle_done'.tr
+                          : 'next_level'.tr)
+                    : 'try_again'.tr,
                 secondaryLabel: won ? 'play_again'.tr : 'start_over'.tr,
 
                 onPrimary: () {
-                  if (won) {
+                  if (won && c.isDaily.value) {
+                    Get.until((route) => route.isFirst);
+                  } else if (won) {
                     _goNextLevel(c);
                   } else {
                     _restartLevel(c);
@@ -1266,7 +1358,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
                 bonusClaimed: c.bonusClaimed.value,
                 onWatchAdBonus: won && c.canShowRewardedForBonus
-                    ? (m) => _watchAdForBonus(c, m)
+                    ? () => _watchAdForBonus(c)
                     : null,
               ),
             );
@@ -1478,7 +1570,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
               ],
             ).createShader(r),
             child: _AnimatedCount(
-              value: 'level_title'.trParams({'level': '$level'}),
+              value: c.isDaily.value
+                  ? 'daily_puzzle'.tr
+                  : 'level_title'.trParams({'level': '$level'}),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: _fs(AppFontSize.xl + 2), // 18
@@ -1912,6 +2006,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                           appearance: _drawController,
                           hintArrow: highlightedArrow,
                           hintAnimation: _hintController,
+                          arrowColor: _themeArrowColor,
                         ),
                         child: const SizedBox.expand(),
                       ),

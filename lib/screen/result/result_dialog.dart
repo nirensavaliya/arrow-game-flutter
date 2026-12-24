@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:get/get_utils/src/extensions/internacionalization.dart';
 
 import '../../constants/app_font_size.dart';
+import '../../model/coin_rules.dart';
 import '../../services/remote_config_service.dart';
 import '../../services/vibration_service.dart';
 
@@ -26,7 +28,7 @@ class ResultDialog extends StatefulWidget {
   final VoidCallback onHome;
   final VoidCallback? onWatchAd;
 
-  final void Function(double multiplier)? onWatchAdBonus;
+  final VoidCallback? onWatchAdBonus;
   final bool bonusClaimed;
   final String primaryLabel;
   final String secondaryLabel;
@@ -71,6 +73,12 @@ class _ResultDialogState extends State<ResultDialog>
 
   late final AnimationController _c;
   late final AnimationController _confetti;
+
+  // Buttons ignore taps for a moment, so fast tapping on the board cannot
+  // press one (or start an ad) as the result appears.
+  static const _tapDelay = Duration(seconds: 1);
+  Timer? _tapTimer;
+  bool _canTap = false;
   late final List<_Particle> _particles;
   late final List<_Shot> _shots;
 
@@ -97,6 +105,10 @@ class _ResultDialogState extends State<ResultDialog>
   @override
   void initState() {
     super.initState();
+
+    _tapTimer = Timer(_tapDelay, () {
+      if (mounted) setState(() => _canTap = true);
+    });
 
     _c = AnimationController(
       vsync: this,
@@ -186,6 +198,7 @@ class _ResultDialogState extends State<ResultDialog>
 
   @override
   void dispose() {
+    _tapTimer?.cancel();
     _c.dispose();
     _confetti.dispose();
     super.dispose();
@@ -288,7 +301,10 @@ class _ResultDialogState extends State<ResultDialog>
                 ),
               );
             },
-            child: _card(title, message, primary, secondary),
+            child: IgnorePointer(
+              ignoring: !_canTap,
+              child: _card(title, message, primary, secondary),
+            ),
           ),
         ),
       ],
@@ -441,37 +457,25 @@ class _ResultDialogState extends State<ResultDialog>
       return const SizedBox.shrink();
     }
 
-    if (widget.bonusClaimed) {
-      return _chip('bonus_claimed'.tr, Icons.check_circle_rounded, _mint);
-    }
-
-    final rc = RemoteConfigService.instance;
-
-    return Row(
-      spacing: 10,
-      children: [
-        Expanded(
-          child: _bonusButton(rc.bonusMultiplierLow, const [_mint, _blue]),
-        ),
-        Expanded(
-          child: _bonusButton(rc.bonusMultiplierHigh, const [_violet, _blue]),
-        ),
-      ],
+    // The button stays: the first ad doubles the reward, later ads add a few
+    // coins. The label always says what this ad will give.
+    final extra = CoinRules.adCoins(
+      earned: widget.earnedCoins,
+      doubled: widget.bonusClaimed,
     );
-  }
 
-  Widget _bonusButton(double m, List<Color> colors) {
-    final extra = (widget.earnedCoins * m).round() - widget.earnedCoins;
-
-    return _GradientButton(
-      label: 'x$m  +$extra',
-      icon: Icons.play_circle_rounded,
-      colors: colors,
-      onTap: () {
-        if (_adsEnabled && widget.onWatchAdBonus != null) {
-          widget.onWatchAdBonus!(m);
-        }
-      },
+    return SizedBox(
+      width: double.infinity,
+      child: _GradientButton(
+        label: widget.bonusClaimed
+            ? 'coins_earned'.trParams({'count': '$extra'})
+            : '${CoinRules.adMultiplier}X  +$extra',
+        icon: Icons.play_circle_rounded,
+        colors: const [_violet, _blue],
+        onTap: () {
+          if (_adsEnabled) widget.onWatchAdBonus?.call();
+        },
+      ),
     );
   }
 

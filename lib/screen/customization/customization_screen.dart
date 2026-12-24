@@ -5,6 +5,11 @@ import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../controller/theme_controller.dart';
+import '../../services/analytics_service.dart';
+import '../../services/vibration_service.dart';
+import '../../storage/game_storage.dart';
+import '../../storage/settings_storage.dart';
+import '../../widgets/app_dialog.dart';
 
 class CustomizationScreen extends StatefulWidget {
   const CustomizationScreen({super.key});
@@ -28,11 +33,13 @@ class _CustomizationScreenState extends State<CustomizationScreen>
   static const Color _lightText = Color(0xFF14162A);
   static const Color _lightMuted = Color(0xFF6F7390);
 
-  String _selectedArrowTheme = 'Ocean';
-  String _selectedBoardTheme = 'Classic';
+  String get _selectedArrowTheme =>
+      GameStorage.equippedTheme('arrow')?['name'] as String? ?? 'Classic';
+  String get _selectedBoardTheme =>
+      GameStorage.equippedTheme('board')?['name'] as String? ?? 'Classic';
 
-  final Set<String> _ownedArrowThemes = {'Ocean'};
-  final Set<String> _ownedBoardThemes = {'Classic'};
+  Set<String> get _ownedArrowThemes => GameStorage.ownedThemes('arrow');
+  Set<String> get _ownedBoardThemes => GameStorage.ownedThemes('board');
 
   late final AnimationController _previewController;
 
@@ -93,7 +100,10 @@ class _CustomizationScreenState extends State<CustomizationScreen>
             ),
             Column(
               children: [
-                _buildAppBar(context, ink, muted),
+                SafeArea(
+                  bottom: false,
+                  child: _buildAppBar(context, ink, muted),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
@@ -104,8 +114,8 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                         _buildFeaturedPreview(),
                         const SizedBox(height: 15),
                         _buildSectionHeader(
-                          'Arrow Themes',
-                          'Customize your arrows',
+                          'themes_arrows'.tr,
+                          'themes_arrows_subtitle'.tr,
                           Icons.near_me_rounded,
                           ink,
                           muted,
@@ -114,8 +124,8 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                         _buildArrowThemes(dark, surface, ink, muted),
                         const SizedBox(height: 15),
                         _buildSectionHeader(
-                          'Board Themes',
-                          'Give your maze a new look',
+                          'themes_boards'.tr,
+                          'themes_boards_subtitle'.tr,
                           Icons.grid_view_rounded,
                           ink,
                           muted,
@@ -176,7 +186,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Customization',
+                  'themes_title'.tr,
                   style: TextStyle(
                     color: ink,
                     fontSize: _fs(AppFontSize.title + 1),
@@ -185,7 +195,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   ),
                 ),
                 Text(
-                  'Make Arrow Escape yours',
+                  'themes_subtitle'.tr,
                   style: TextStyle(
                     color: muted,
                     fontSize: _fs(AppFontSize.xs + 0.5),
@@ -195,6 +205,8 @@ class _CustomizationScreenState extends State<CustomizationScreen>
               ],
             ),
           ),
+          _priceBadge(GameStorage.totalCoins()),
+          const SizedBox(width: 8),
           Container(
             width: 42,
             height: 42,
@@ -264,7 +276,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                       ),
                       const SizedBox(width: 7),
                       Text(
-                        'STYLE COLLECTION',
+                        'themes_banner_tag'.tr,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: _fs(AppFontSize.xs - 0.5),
@@ -283,7 +295,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                           borderRadius: BorderRadius.circular(15),
                         ),
                         child: Text(
-                          'EXPLORE',
+                          'themes_banner_explore'.tr,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: _fs(AppFontSize.tiny - 0.5),
@@ -295,7 +307,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   ),
                   const Spacer(),
                   Text(
-                    'A fresh look\nfor every escape.',
+                    'themes_banner_title'.tr,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: _fs(24),
@@ -306,7 +318,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Arrows, colors and boards.',
+                    'themes_banner_text'.tr,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.82),
                       fontSize: _fs(12),
@@ -377,11 +389,19 @@ class _CustomizationScreenState extends State<CustomizationScreen>
   Widget _buildArrowThemes(bool dark, Color surface, Color ink, Color muted) {
     final themes = [
       _ArrowThemeData(
+        name: 'Classic',
+        subtitle: 'Black and white',
+        color: const Color(0xFFE4E8F5),
+        deep: const Color(0xFF1B2233),
+        price: 0,
+        anim: _ArrowAnimStyle.ripple,
+      ),
+      _ArrowThemeData(
         name: 'Ocean',
         subtitle: 'Electric blue',
         color: const Color(0xFF36B9FF),
         deep: const Color(0xFF1265D8),
-        price: 0,
+        price: 200,
         anim: _ArrowAnimStyle.ripple,
       ),
       _ArrowThemeData(
@@ -562,7 +582,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                             ),
                           ),
                           child: Text(
-                            'ACTIVE STYLE',
+                            'themes_active'.tr,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: _fs(8),
@@ -627,17 +647,14 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   _themeActionButton(
                     owned: owned,
                     selected: selected,
-                    color: theme.color,
+                    color: dark ? theme.color : theme.deep,
                     price: theme.price,
-                    onTap: () {
-                      if (owned) {
-                        setState(() {
-                          _selectedArrowTheme = theme.name;
-                        });
-                      } else {
-                        _showPurchaseInfo(theme.name, theme.price);
-                      }
-                    },
+                    onTap: () => _chooseTheme(
+                      'arrow',
+                      theme.name,
+                      theme.price,
+                      {'color': theme.color.toARGB32(), 'deep': theme.deep.toARGB32()},
+                    ),
                   ),
                 ],
               ),
@@ -759,7 +776,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          theme.stars ? 'COSMIC BOARD' : 'BOARD STYLE',
+                          theme.stars ? 'themes_cosmic_tag'.tr : 'themes_board_tag'.tr,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: _fs(8),
@@ -821,15 +838,15 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                     selected: selected,
                     color: _accent,
                     price: theme.price,
-                    onTap: () {
-                      if (owned) {
-                        setState(() {
-                          _selectedBoardTheme = theme.name;
-                        });
-                      } else {
-                        _showPurchaseInfo(theme.name, theme.price);
-                      }
-                    },
+                    onTap: () => _chooseTheme(
+                      'board',
+                      theme.name,
+                      theme.price,
+                      {
+                        'background': theme.background.toARGB32(),
+                        'line': theme.line.toARGB32(),
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -887,7 +904,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   Icon(Icons.check_circle_rounded, color: foreground, size: 15),
                   const SizedBox(width: 6),
                   Text(
-                    'EQUIPPED',
+                    'theme_equipped'.tr,
                     style: TextStyle(
                       color: foreground,
                       fontSize: _fs(9), // EQUIPPED, EQUIP
@@ -899,7 +916,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                   Icon(Icons.check_rounded, color: foreground, size: 15),
                   const SizedBox(width: 6),
                   Text(
-                    'EQUIP',
+                    'theme_equip'.tr,
                     style: TextStyle(
                       color: foreground,
                       fontSize: _fs(9), // EQUIPPED, EQUIP
@@ -914,9 +931,9 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                     size: 13,
                   ),
                   const SizedBox(width: 6),
-                  const Text(
-                    'UNLOCK THEME',
-                    style: TextStyle(
+                  Text(
+                    'theme_unlock'.tr,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
@@ -1071,19 +1088,71 @@ class _CustomizationScreenState extends State<CustomizationScreen>
     );
   }
 
-  // PURCHASE INFO
+  // BUY AND EQUIP
 
-  void _showPurchaseInfo(String name, int price) {
-    Get.snackbar(
-      'Unlock $name',
-      'This theme costs $price coins. Connect your coin purchase system here.',
-      snackPosition: SnackPosition.BOTTOM,
-      backgroundColor: const Color(0xFF1B1E2C),
-      colorText: Colors.white,
-      borderRadius: 16,
-      margin: const EdgeInsets.all(14),
-      duration: const Duration(seconds: 2),
-    );
+  Future<void> _chooseTheme(
+    String kind,
+    String name,
+    int price,
+    Map<String, int> colors,
+  ) async {
+    SettingsStorage.playSystemTapSound();
+    VibrationService.tap();
+
+    if (!GameStorage.ownedThemes(kind).contains(name)) {
+      if (GameStorage.totalCoins() < price) {
+        Get.snackbar(
+          'theme_not_enough'.tr,
+          '${GameStorage.totalCoins()} / $price',
+          snackPosition: SnackPosition.BOTTOM,
+          duration: const Duration(seconds: 2),
+        );
+        return;
+      }
+
+      final buy = await Get.dialog<bool>(
+        Builder(
+          builder: (context) => AppDialog(
+            icon: Icons.palette_rounded,
+            title: name,
+            message: 'theme_confirm'.trParams({
+              'name': name,
+              'count': '$price',
+            }),
+            actions: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppDialog.secondary(
+                      context: context,
+                      label: 'cancel'.tr,
+                      onPressed: () => Get.back(result: false),
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: AppDialog.primary(
+                      label: 'theme_buy'.tr,
+                      onPressed: () => Get.back(result: true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      if (buy != true) return;
+      if (!await GameStorage.buyTheme(kind, name, price)) return;
+
+      AnalyticsService.instance.logEvent(
+        'theme_bought',
+        parameters: {'kind': kind, 'name': name, 'price': price},
+      );
+    }
+
+    await GameStorage.equipTheme(kind, name, colors);
+    if (mounted) setState(() {});
   }
 }
 

@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
@@ -152,6 +151,9 @@ class _LevelScreenState extends State<LevelScreen>
   // Key on the CURRENT level tile so we can measure its real position.
   final GlobalKey _currentTileKey = GlobalKey();
 
+  // The level list itself, used to measure where the current tile sits in it.
+  final GlobalKey _listKey = GlobalKey();
+
   // Stops auto-centering as soon as the player scrolls by hand.
   bool _userScrolled = false;
 
@@ -221,13 +223,17 @@ class _LevelScreenState extends State<LevelScreen>
       final box = ctx.findRenderObject();
       if (box is! RenderBox || !box.attached) continue;
 
-      final viewport = RenderAbstractViewport.maybeOf(box);
-      if (viewport == null) continue;
+      // Measured against the whole list. With ads the tiles sit in small inner
+      // grids, so asking for the nearest viewport gives the wrong offset.
+      final list = _listKey.currentContext?.findRenderObject();
+      if (list is! RenderBox || !list.attached) continue;
 
-      final target = viewport
-          .getOffsetToReveal(box, 0.5)
-          .offset
-          .clamp(
+      final tileCenter = box
+          .localToGlobal(Offset(0, box.size.height / 2), ancestor: list)
+          .dy;
+
+      final target =
+          (_scrollController.offset + tileCenter - list.size.height / 2).clamp(
             _scrollController.position.minScrollExtent,
             _scrollController.position.maxScrollExtent,
           );
@@ -389,6 +395,7 @@ class _LevelScreenState extends State<LevelScreen>
                   FadeTransition(opacity: _headerFade, child: _topBar()),
                   const SizedBox(height: 10),
                   Expanded(
+                    key: _listKey,
                     child: NotificationListener<ScrollStartNotification>(
                       onNotification: (n) {
                         if (n.dragDetails != null) _userScrolled = true;
@@ -416,8 +423,10 @@ class _LevelScreenState extends State<LevelScreen>
                   ),
                   // Banner ad at the very bottom
                   if (c.canShowBanner)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 0),
+                    // Kept above the system navigation bar, so a swipe or
+                    // a button press there cannot hit the ad.
+                    const SafeArea(
+                      top: false,
                       child: BannerAdService(placement: 'level'),
                     ),
                 ],

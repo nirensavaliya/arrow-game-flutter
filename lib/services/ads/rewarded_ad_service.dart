@@ -111,21 +111,29 @@ class RewardedAdService {
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
         finish();
-        if (!rewardEarned) onClosedWithoutReward?.call();
+        // The reward is handed over only now. Granting it while the ad still
+        // covers the game would let the countdown run behind the ad.
+        if (rewardEarned) {
+          onRewardEarned();
+        } else {
+          onClosedWithoutReward?.call();
+        }
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         debugPrint('REWARDED[${placement.name}]: failed to show: $error');
         ad.dispose();
         finish();
-        if (!rewardEarned) onUnavailable();
+        if (rewardEarned) {
+          onRewardEarned();
+        } else {
+          onUnavailable();
+        }
       },
     );
 
     ad.show(
       onUserEarnedReward: (ad, reward) {
-        if (rewardEarned) return;
         rewardEarned = true;
-        onRewardEarned();
       },
     );
   }

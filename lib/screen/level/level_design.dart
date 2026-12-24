@@ -548,9 +548,33 @@ class LevelDesigns {
     return 'Legendary';
   }
 
-  /// Smooth procedural difficulty curve with no hand-authored level table.
+  /// Gentle start for new players: [level, arrows] points, joined by straight
+  /// lines. From the last point on, the procedural curve takes over.
+  static const List<List<int>> _earlyCurve = [
+    [1, 3],
+    [3, 6],
+    [5, 9],
+    [10, 18],
+    [15, 28],
+    [20, 40],
+    [30, 70],
+    [40, 110],
+    [60, 220],
+    [80, 354],
+  ];
+
   static int arrowCountForLevel(int level) {
     final l = math.max(1, level).toInt();
+
+    for (var i = 1; i < _earlyCurve.length; i++) {
+      final from = _earlyCurve[i - 1];
+      final to = _earlyCurve[i];
+      if (l <= to[0]) {
+        final t = (l - from[0]) / (to[0] - from[0]);
+        return (from[1] + (to[1] - from[1]) * t).round();
+      }
+    }
+
     final progress = (l - 1) / 119.0;
     final generated = 3 + (497 * math.pow(progress, 0.85)).round();
     return generated.clamp(minArrows, maxArrows).toInt();

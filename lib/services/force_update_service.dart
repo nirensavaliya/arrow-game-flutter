@@ -32,8 +32,33 @@ class ForceUpdateService {
     }
   }
 
-  String get storeUrl =>
-      Platform.isIOS ? _config.updateUrlIos : _config.updateUrlAndroid;
+  /// The newer store version to offer, or null. Unlike a forced update the
+  /// player may say no. Never throws.
+  Future<String?> optionalUpdateVersion() async {
+    try {
+      final latest = Platform.isIOS
+          ? _config.latestVersionIos
+          : _config.latestVersionAndroid;
+      if (latest.isEmpty) return null;
+
+      final info = await PackageInfo.fromPlatform();
+      return isOlder(info.version, latest) ? latest : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static bool isOlder(String version, String than) =>
+      _compare(version, than) < 0;
+
+  static const String _playUrl =
+      'https://play.google.com/store/apps/details?id=com.app.arrow.escape';
+
+  String get storeUrl {
+    if (Platform.isIOS) return _config.updateUrlIos;
+    final url = _config.updateUrlAndroid;
+    return url.isEmpty ? _playUrl : url;
+  }
 
   Future<void> openStore() async {
     final url = storeUrl;
@@ -46,7 +71,7 @@ class ForceUpdateService {
   }
 
   /// Compares "1.2.10" style versions. Returns <0, 0, or >0.
-  int _compare(String a, String b) {
+  static int _compare(String a, String b) {
     List<int> parse(String v) => v
         .split('+')
         .first

@@ -1,5 +1,7 @@
 import 'package:get_storage/get_storage.dart';
 
+import '../model/daily_reward.dart';
+
 class GameStorage {
   static final GetStorage _storage = GetStorage();
 
@@ -235,5 +237,138 @@ class GameStorage {
 
   static Future<void> saveRestarts(int value) async {
     await _storage.write(_restartsKey, value < 0 ? 0 : value);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Daily reward streak
+  // ---------------------------------------------------------------------------
+
+  static const String _dailyDayKey = 'arrow_game_daily_claim_day';
+  static const String _dailyStreakKey = 'arrow_game_daily_streak_day';
+
+  /// Streak day (1..7) that can be claimed now, or null if already claimed.
+  static int? claimableDailyRewardDay(DateTime now) {
+    final last = _storage.read(_dailyDayKey);
+    final streak = _storage.read(_dailyStreakKey);
+
+    return DailyReward.claimableDay(
+      today: DailyReward.dayNumber(now),
+      lastClaimDay: last is num ? last.toInt() : null,
+      lastStreakDay: streak is num ? streak.toInt() : 0,
+    );
+  }
+
+  static Future<void> claimDailyReward({
+    required DateTime now,
+    required int day,
+    required int coins,
+  }) async {
+    if (claimableDailyRewardDay(now) == null) return;
+
+    final writes = [
+      _storage.write(_dailyDayKey, DailyReward.dayNumber(now)),
+      _storage.write(_dailyStreakKey, day),
+      addCoins(coins),
+    ];
+    await Future.wait(writes);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Daily puzzle
+  // ---------------------------------------------------------------------------
+
+  static const String _dailyPuzzleKey = 'arrow_game_daily_puzzle_day';
+
+  /// True once the puzzle of [day] (or a later one) has been solved.
+  static bool isDailyPuzzleSolved(int day) {
+    final v = _storage.read(_dailyPuzzleKey);
+    return v is num && v.toInt() >= day;
+  }
+
+  static Future<void> solveDailyPuzzle({
+    required int day,
+    required int coins,
+  }) async {
+    if (isDailyPuzzleSolved(day)) return;
+
+    final writes = [_storage.write(_dailyPuzzleKey, day), addCoins(coins)];
+    await Future.wait(writes);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Daily puzzle reminder
+  // ---------------------------------------------------------------------------
+
+  static const String _reminderKey = 'arrow_game_reminder_enabled';
+  static const String _reminderAskedKey = 'arrow_game_reminder_asked';
+
+  static bool isReminderEnabled() => _storage.read(_reminderKey) == true;
+
+  static Future<void> setReminderEnabled(bool value) =>
+      _storage.write(_reminderKey, value);
+
+  /// The reminder is offered only once; after that it lives in Settings.
+  static bool isReminderAsked() => _storage.read(_reminderAskedKey) == true;
+
+  static Future<void> setReminderAsked() =>
+      _storage.write(_reminderAskedKey, true);
+
+  // ---------------------------------------------------------------------------
+  // Optional update offer
+  // ---------------------------------------------------------------------------
+
+  static const String _updateOfferKey = 'arrow_game_update_offer';
+
+  /// Version and day of the last offer, so it shows once a day.
+  static String? lastUpdateOffer() => _storage.read<String>(_updateOfferKey);
+
+  static Future<void> setLastUpdateOffer(String stamp) =>
+      _storage.write(_updateOfferKey, stamp);
+
+  // ---------------------------------------------------------------------------
+  // Spending coins: hints and themes
+  // ---------------------------------------------------------------------------
+
+  /// Takes [amount] from the balance. Returns false if there are not enough.
+  static Future<bool> spendCoins(int amount) async {
+    final balance = totalCoins();
+    if (amount < 0 || balance < amount) return false;
+
+    await _storage.write(_coinsKey, balance - amount);
+    return true;
+  }
+
+  static String _ownedThemesKey(String kind) => 'arrow_game_owned_$kind';
+  static String _themeKey(String kind) => 'arrow_game_theme_$kind';
+
+  /// [kind] is 'arrow' or 'board'. 'Classic' is free and always owned.
+  static Set<String> ownedThemes(String kind) {
+    final raw = _storage.read(_ownedThemesKey(kind));
+    return {'Classic', if (raw is List) ...raw.whereType<String>()};
+  }
+
+  /// The equipped theme as saved by [equipTheme], or null for Classic.
+  static Map<String, dynamic>? equippedTheme(String kind) {
+    final raw = _storage.read(_themeKey(kind));
+    return raw is Map ? Map<String, dynamic>.from(raw) : null;
+  }
+
+  static Future<bool> buyTheme(String kind, String name, int price) async {
+    final owned = ownedThemes(kind);
+    if (owned.contains(name)) return true;
+    if (!await spendCoins(price)) return false;
+
+    await _storage.write(_ownedThemesKey(kind), [...owned, name]);
+    return true;
+  }
+
+  /// [colors] are ARGB values. Classic clears the saved theme.
+  static Future<void> equipTheme(
+    String kind,
+    String name,
+    Map<String, int> colors,
+  ) {
+    if (name == 'Classic') return _storage.remove(_themeKey(kind));
+    return _storage.write(_themeKey(kind), {'name': name, ...colors});
   }
 }

@@ -6,9 +6,13 @@ import 'package:get/get.dart';
 
 import '../animation/arrow_motion.dart';
 import '../model/arrow_model.dart';
+import '../model/coin_rules.dart';
+import '../model/daily_puzzle.dart';
+import '../model/daily_reward.dart';
 import '../modes/game_mode.dart';
 import '../modes/game_mode_config.dart';
 import '../screen/level/level_design.dart';
+import '../services/notification_service.dart';
 import '../services/ads/ad_config.dart';
 import '../services/analytics_service.dart';
 import '../storage/game_storage.dart';
@@ -18,6 +22,9 @@ import '../services/vibration_service.dart';
 class GameController extends GetxController {
   // Firebase Analytics
   void _track(String event, {Map<String, Object>? parameters}) {
+    if (isDaily.value && parameters != null && parameters['mode'] != null) {
+      parameters = {...parameters, 'mode': 'daily'};
+    }
     unawaited(
       AnalyticsService.instance.logEvent(event, parameters: parameters),
     );
@@ -86,6 +93,11 @@ class GameController extends GetxController {
   final wrongClicks = 0.obs;
 
   final level = 1.obs;
+
+  /// True while the daily puzzle is on the board. It uses Normal Mode rules
+  /// but never touches level progress or stars.
+  final isDaily = false.obs;
+  int _dailyDay = 0;
   final moves = 0.obs;
   final lives = 3.obs;
   final arrows = <ArrowModel>[].obs;
@@ -256,12 +268,7 @@ class GameController extends GetxController {
     VibrationService.success();
   }
 
-  // Ad coin bonus multipliers shown after a win (x1.2 / x1.5).
-  double get bonusMultiplierLow => _rc.bonusMultiplierLow;
-
-  double get bonusMultiplierHigh => _rc.bonusMultiplierHigh;
-
-  final bonusClaimed = false.obs; // x1.2 / x1.5 ad bonus already taken
+  final bonusClaimed = false.obs; // the reward was already doubled
 
   final hintsRemaining = RemoteConfigService.instance.initialHints.obs;
   final Rxn<ArrowModel> hintArrow = Rxn<ArrowModel>();
@@ -286,34 +293,18 @@ class GameController extends GetxController {
     return 0; // combo 2 and 3 give no coins
   }
 
-  /// Coins paid for clearing a level for the first time.
-  ///
-  /// Starts at reward_base coins and goes up by reward_step every 5 levels
-  /// (never above reward_max). Defaults: 5 + 2 every 5 levels, cap 40:
-  ///   levels 1-4   -> 5
-  ///   levels 5-9   -> 7
-  ///   levels 10-14 -> 9
-  ///   levels 20-24 -> 13
-  ///   levels 90+   -> 40 (cap)
-  ///
-  /// Combo coins are added on top of this (see comboCoinsFor).
-  int _baseReward(int lvl) {
-    final base = _rc.rewardBase;
-    final max = math.max(base, _rc.rewardMax);
-
-    return (base + (lvl ~/ 5) * _rc.rewardStep).clamp(base, max).toInt();
-  }
-
   /// Called by the screen when a combo streak finishes.
   /// Returns the coins granted (0 on a replayed level).
   int addComboCoins(int streak) {
     if (!_coinEligible || streak < 4) return 0;
 
-    final coins = comboCoinsFor(streak);
+    final room = CoinRules.comboCap(level.value) - comboCoins.value;
+    final coins = math.min(comboCoinsFor(streak), room);
     if (coins <= 0) return 0;
 
     if (_rewardPaid) {
       // Level already won (last arrow's streak arrives after the win).
+      comboCoins.value += coins;
       earnedCoins.value += coins;
       unawaited(GameStorage.addCoins(coins));
       coinBalance.value = GameStorage.totalCoins();
@@ -342,7 +333,10 @@ class GameController extends GetxController {
 
     _rewardPaid = true;
 
-    final total = _baseReward(level.value) + comboCoins.value;
+    final base = isDaily.value
+        ? _rc.dailyPuzzleCoins
+        : CoinRules.levelReward(level.value);
+    final total = base + comboCoins.value;
     earnedCoins.value = total;
     _track(
       'coins_earned',
@@ -355,11 +349,17 @@ class GameController extends GetxController {
     );
 
     unawaited(
-      GameStorage.claimLevelCoins(
-        mode: selectedMode.value.name,
-        level: level.value,
-        coins: total,
-      ),
+      isDaily.value
+          // Today needs no reminder any more.
+          ? GameStorage.solveDailyPuzzle(
+              day: _dailyDay,
+              coins: total,
+            ).then((_) => NotificationService.instance.refresh())
+          : GameStorage.claimLevelCoins(
+              mode: selectedMode.value.name,
+              level: level.value,
+              coins: total,
+            ),
     );
 
     coinBalance.value = GameStorage.totalCoins();
@@ -447,6 +447,28 @@ class GameController extends GetxController {
   }
 
   // Clears the current arrow highlight.
+  int get hintCoinPrice => _rc.hintCoinPrice;
+
+  bool get canBuyHint =>
+      hintCoinPrice > 0 && GameStorage.totalCoins() >= hintCoinPrice;
+
+  /// Shows one hint paid with coins. Coins are taken only if a hint appears.
+  bool buyHint() {
+    if (!canBuyHint) return false;
+
+    hintsRemaining.value++;
+    if (!showHint()) {
+      hintsRemaining.value--;
+      return false;
+    }
+
+    final price = hintCoinPrice;
+    unawaited(GameStorage.spendCoins(price));
+    coinBalance.value = GameStorage.totalCoins();
+    _track('hint_bought', parameters: {'price': price, 'level': level.value});
+    return true;
+  }
+
   void clearHint() {
     _hintTimer?.cancel();
     _hintTimer = null;
@@ -479,6 +501,7 @@ class GameController extends GetxController {
   void _restoreProgress(GameMode mode) {
     _stopTimer();
 
+    isDaily.value = false;
     selectedMode.value = mode;
 
     final saved = GameStorage.loadProgress(mode.name);
@@ -510,6 +533,8 @@ class GameController extends GetxController {
   }
 
   Future<void> _saveProgress({bool completedLevel = false}) async {
+    if (isDaily.value) return;
+
     await GameStorage.saveProgress(
       level: completedLevel ? level.value + 1 : level.value,
       mode: selectedMode.value.name,
@@ -725,7 +750,10 @@ class GameController extends GetxController {
     }
 
     // Restart = new arrow layout. Any other load = default layout.
-    _variant = newLayout ? _variant + 1 : 0;
+    // The daily puzzle keeps one layout for the whole day.
+    _variant = isDaily.value
+        ? DailyPuzzle.variantFor(_dailyDay)
+        : (newLayout ? _variant + 1 : 0);
 
     // Stop the previous level's timer before loading the next level.
     _stopTimer();
@@ -754,10 +782,12 @@ class GameController extends GetxController {
     comboCoins.value = 0;
     bonusClaimed.value = false; // <-- add
     _rewardPaid = false;
-    _coinEligible = !GameStorage.isCoinLevelClaimed(
-      selectedMode.value.name,
-      level.value,
-    );
+    _coinEligible = isDaily.value
+        ? !GameStorage.isDailyPuzzleSolved(_dailyDay)
+        : !GameStorage.isCoinLevelClaimed(
+            selectedMode.value.name,
+            level.value,
+          );
     coinBalance.value = GameStorage.totalCoins();
 
     message.value = 'Tap an arrow to clear its path';
@@ -1754,7 +1784,7 @@ class GameController extends GetxController {
   /// Opens a requested level while respecting mode-specific unlock progress.
   void openLevel({required GameMode mode, int? requestedLevel}) {
     // Restore this mode's independent saved progress.
-    if (selectedMode.value != mode) {
+    if (selectedMode.value != mode || isDaily.value) {
       _restoreProgress(mode);
     }
 
@@ -1764,6 +1794,19 @@ class GameController extends GetxController {
 
     level.value = requestedLevel.clamp(1, unlocked).toInt();
 
+    loadLevel(startNewSession: true);
+  }
+
+  /// Puts today's puzzle on the board.
+  void openDailyPuzzle() {
+    _stopTimer();
+
+    isDaily.value = true;
+    _dailyDay = DailyReward.dayNumber(DateTime.now());
+    selectedMode.value = GameMode.normal;
+    level.value = DailyPuzzle.levelFor(_dailyDay);
+
+    _track('daily_puzzle_started', parameters: {'level': level.value});
     loadLevel(startNewSession: true);
   }
 
@@ -2114,19 +2157,21 @@ class GameController extends GetxController {
         isWon.value = true;
         _payLevelReward();
 
-        // Update completion statistics without counting replays twice.
-        levelsCompleted.value = math.max(levelsCompleted.value, level.value);
+        if (!isDaily.value) {
+          // Update completion statistics without counting replays twice.
+          levelsCompleted.value = math.max(levelsCompleted.value, level.value);
 
-        // Save this level's best star rating for the active mode.
-        unawaited(
-          GameStorage.saveLevelStars(
-            mode: selectedMode.value.name,
-            level: level.value,
-            stars: resultStars,
-          ),
-        );
+          // Save this level's best star rating for the active mode.
+          unawaited(
+            GameStorage.saveLevelStars(
+              mode: selectedMode.value.name,
+              level: level.value,
+              stars: resultStars,
+            ),
+          );
 
-        unawaited(_saveProgress(completedLevel: true));
+          unawaited(_saveProgress(completedLevel: true));
+        }
 
         VibrationService.levelComplete();
         message.value = 'Level complete!';
@@ -2258,7 +2303,7 @@ class GameController extends GetxController {
   }
 
   void nextLevel() {
-    if (!isWon.value) return;
+    if (!isWon.value || isDaily.value) return;
 
     if (isGameOver.value || (isSpeedRun && timeLeft.value <= 0)) {
       return;
@@ -2350,20 +2395,20 @@ class GameController extends GetxController {
     );
   }
 
-  /// Extra coins a multiplier would add on top of the current reward.
-  int bonusExtraFor(double multiplier) =>
-      (earnedCoins.value * multiplier).round() - earnedCoins.value;
-
-  /// Called after the rewarded ad finishes. One claim per win.
-  void claimBonusCoins(double multiplier) {
+  /// Called after a rewarded ad finishes on the win screen. The first ad
+  /// doubles the reward (once per win), later ads pay a few coins each.
+  void claimBonusCoins() {
     // Do not grant ad-multiplier coins if ads were disabled remotely.
     // Do not grant ad-multiplier coins if the bonus ad switch is off.
     if (!canShowRewardedForBonus) return;
 
-    if (!isWon.value || !_rewardPaid || bonusClaimed.value) return;
+    if (!isWon.value || !_rewardPaid) return;
     if (earnedCoins.value <= 0) return;
 
-    final extra = bonusExtraFor(multiplier);
+    final extra = CoinRules.adCoins(
+      earned: earnedCoins.value,
+      doubled: bonusClaimed.value,
+    );
     if (extra <= 0) return;
 
     bonusClaimed.value = true;
@@ -2372,7 +2417,6 @@ class GameController extends GetxController {
       'bonus_coins_claimed',
       parameters: {
         'amount': extra,
-        'multiplier': multiplier,
         'level': level.value,
         'mode': selectedMode.value.name,
       },
