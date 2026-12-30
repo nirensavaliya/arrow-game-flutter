@@ -76,6 +76,20 @@ class NotificationService {
     return granted;
   }
 
+  /// The reminder is on by default: asks for the system permission on the
+  /// first visit to the home screen. Never overrides an earlier choice.
+  Future<void> enableByDefault() async {
+    if (!RemoteConfigService.instance.dailyPuzzleEnabled ||
+        GameStorage.isReminderChosen()) {
+      return;
+    }
+    final granted = await enable();
+    AnalyticsService.instance.logEvent(
+      granted ? 'reminder_enabled' : 'reminder_declined',
+      parameters: {'source': 'first_launch'},
+    );
+  }
+
   Future<void> disable() async {
     await GameStorage.setReminderEnabled(false);
     await refresh();

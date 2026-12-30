@@ -162,6 +162,8 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     if (!mounted) return;
     await showOptionalUpdateIfAvailable(context);
     await _offerDailyReward();
+    if (!mounted) return;
+    await NotificationService.instance.enableByDefault();
   }
 
   Future<void> _offerDailyReward() async {

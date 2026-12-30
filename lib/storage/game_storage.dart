@@ -305,6 +305,9 @@ class GameStorage {
 
   static bool isReminderEnabled() => _storage.read(_reminderKey) == true;
 
+  /// True once the reminder has been turned on or off, by anyone.
+  static bool isReminderChosen() => _storage.hasData(_reminderKey);
+
   static Future<void> setReminderEnabled(bool value) =>
       _storage.write(_reminderKey, value);
 
