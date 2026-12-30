@@ -275,5 +275,10 @@ class ViTranslations {
     'update_text': 'Arrow Escape có phiên bản mới với nhiều cải tiến cho bạn. Cập nhật để chơi hay hơn, hoặc cứ chơi tiếp bản này.',
     'update_now': 'Cập nhật',
     'update_later': 'Để sau',
+    'streak_title': 'Chuỗi @count ngày',
+    'streak_text': 'Vượt một màn hoặc câu đố hằng ngày mỗi ngày để giữ chuỗi.',
+    'streak_ok': 'Đã hiểu',
+    'reminder_streak_title': 'Giữ chuỗi @count ngày của bạn',
+    'reminder_streak_body': 'Vượt một màn hôm nay để không bị đứt',
   };
 }

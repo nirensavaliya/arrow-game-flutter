@@ -308,5 +308,10 @@ class ArTranslations {
     'update_text': 'هناك إصدار أحدث من Arrow Escape مع تحسينات لك. حدّث لتجربة أفضل، أو واصل اللعب بهذا الإصدار.',
     'update_now': 'تحديث',
     'update_later': 'لاحقًا',
+    'streak_title': 'سلسلة @count أيام',
+    'streak_text': 'أكمل مستوى أو لغز اليوم كل يوم للحفاظ عليها.',
+    'streak_ok': 'حسنًا',
+    'reminder_streak_title': 'حافظ على سلسلتك: @count أيام',
+    'reminder_streak_body': 'أكمل مستوى واحدًا اليوم حتى لا تنقطع',
   };
 }

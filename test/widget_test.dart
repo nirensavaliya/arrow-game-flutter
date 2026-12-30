@@ -4,6 +4,7 @@ import 'package:arrow/model/coin_rules.dart';
 import 'package:arrow/model/daily_puzzle.dart';
 import 'package:arrow/model/daily_reminder.dart';
 import 'package:arrow/model/daily_reward.dart';
+import 'package:arrow/model/play_streak.dart';
 import 'package:arrow/screen/result/result_dialog.dart';
 import 'package:arrow/services/force_update_service.dart';
 import 'package:flutter/material.dart';
@@ -107,6 +108,22 @@ void main() {
     expect(ForceUpdateService.isOlder('1.0.9', '1.0.10'), isTrue);
     expect(ForceUpdateService.isOlder('1.0.9', '1.0.9'), isFalse);
     expect(ForceUpdateService.isOlder('1.1.0', '1.0.9'), isFalse);
+  });
+
+  test('play streak grows daily and ends after a missed day', () {
+    int after(int today, int? last, int count) =>
+        PlayStreak.afterPlaying(today: today, lastDay: last, count: count);
+    int now(int today, int? last, int count) =>
+        PlayStreak.current(today: today, lastDay: last, count: count);
+
+    expect(after(100, null, 0), 1);
+    expect(after(101, 100, 1), 2);
+    expect(after(101, 101, 2), 2);
+    expect(after(103, 101, 2), 1);
+
+    expect(now(101, 100, 3), 3); // not played yet today
+    expect(now(102, 100, 3), 0);
+    expect(now(100, null, 0), 0);
   });
 
   testWidgets('result buttons ignore taps for the first second', (tester) async {

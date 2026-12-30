@@ -1,3 +1,4 @@
+import '../model/play_streak.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../model/daily_reward.dart';
@@ -324,6 +325,40 @@ class GameStorage {
 
   static Future<void> setLastUpdateOffer(String stamp) =>
       _storage.write(_updateOfferKey, stamp);
+
+  // ---------------------------------------------------------------------------
+  // Play streak
+  // ---------------------------------------------------------------------------
+
+  static const String _playDayKey = 'arrow_game_play_day';
+  static const String _playStreakKey = 'arrow_game_play_streak';
+
+  static int? lastPlayDay() => (_storage.read(_playDayKey) as num?)?.toInt();
+
+  static int currentStreak(int today) => PlayStreak.current(
+    today: today,
+    lastDay: lastPlayDay(),
+    count: (_storage.read(_playStreakKey) as num?)?.toInt() ?? 0,
+  );
+
+  /// Counts today. Returns the new streak, or null if today was counted
+  /// already.
+  static Future<int?> recordPlay(int today) async {
+    final lastDay = lastPlayDay();
+    if (lastDay != null && today <= lastDay) return null;
+
+    final count = PlayStreak.afterPlaying(
+      today: today,
+      lastDay: lastDay,
+      count: (_storage.read(_playStreakKey) as num?)?.toInt() ?? 0,
+    );
+    final writes = [
+      _storage.write(_playDayKey, today),
+      _storage.write(_playStreakKey, count),
+    ];
+    await Future.wait(writes);
+    return count;
+  }
 
   // ---------------------------------------------------------------------------
   // Spending coins: hints and themes

@@ -284,5 +284,10 @@ class EnTranslations {
     'update_text': 'A newer version of Arrow Escape is ready with improvements for you. Update for a better game, or keep playing this one.',
     'update_now': 'Update now',
     'update_later': 'Maybe later',
+    'streak_title': '@count day streak',
+    'streak_text': 'Clear a level or the daily puzzle every day to keep it going.',
+    'streak_ok': 'Got it',
+    'reminder_streak_title': 'Keep your @count day streak',
+    'reminder_streak_body': 'Clear one level today so it does not end',
   };
 }

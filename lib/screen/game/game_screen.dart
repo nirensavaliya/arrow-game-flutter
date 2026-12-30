@@ -15,6 +15,7 @@ import '../../painter/arrow_painter.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/reminder_offer.dart';
 import '../../services/ads/ad_config.dart';
 import '../../services/ads/interstitial_ad_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
@@ -590,6 +591,25 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (prev > 0 && now < prev) {
       _registerClear(c, prev, now);
     }
+  }
+
+  bool _leavingLevel = false;
+
+  /// Three wins in, the player knows the game: offer the daily reminder before
+  /// the next level loads (and before any timer starts).
+  Future<void> _offerReminderThenNext(GameController c) async {
+    if (_leavingLevel) return;
+    _leavingLevel = true;
+
+    // Not on a level that is followed by an interstitial.
+    final adFollows =
+        _adEveryLevels > 0 && c.level.value % _adEveryLevels == 0;
+    if (c.level.value >= 3 && !adFollows) {
+      await offerReminder(context, source: 'level_win');
+    }
+
+    _leavingLevel = false;
+    if (mounted) _goNextLevel(c);
   }
 
   void _goNextLevel(GameController c) {
@@ -1341,7 +1361,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   if (won && c.isDaily.value) {
                     Get.until((route) => route.isFirst);
                   } else if (won) {
-                    _goNextLevel(c);
+                    _offerReminderThenNext(c);
                   } else {
                     _restartLevel(c);
                   }

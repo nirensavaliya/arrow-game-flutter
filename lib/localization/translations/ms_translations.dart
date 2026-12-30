@@ -291,5 +291,10 @@ class MsTranslations {
     'update_text': 'Versi terbaru Arrow Escape sedia dengan penambahbaikan untuk anda. Kemas kini untuk permainan lebih baik, atau teruskan versi ini.',
     'update_now': 'Kemas kini',
     'update_later': 'Nanti dulu',
+    'streak_title': 'Rentetan @count hari',
+    'streak_text': 'Selesaikan satu tahap atau teka-teki harian setiap hari untuk meneruskannya.',
+    'streak_ok': 'Faham',
+    'reminder_streak_title': 'Kekalkan rentetan @count hari anda',
+    'reminder_streak_body': 'Selesaikan satu tahap hari ini supaya tidak terputus',
   };
 }

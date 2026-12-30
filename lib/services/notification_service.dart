@@ -6,6 +6,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../model/daily_reminder.dart';
 import '../model/daily_reward.dart';
 import '../storage/game_storage.dart';
+import 'analytics_service.dart';
 import 'ads/app_open_ad_service.dart';
 import 'remote_config_service.dart';
 
@@ -18,6 +19,7 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+  Future<void> _queue = Future.value();
 
   Future<void> _init() async {
     if (_ready) return;
@@ -30,9 +32,16 @@ class NotificationService {
           requestSoundPermission: false,
         ),
       ),
+      onDidReceiveNotificationResponse: (_) => _logOpened(),
     );
     _ready = true;
+
+    // Tapped while the app was closed.
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) _logOpened();
   }
+
+  void _logOpened() => AnalyticsService.instance.logEvent('reminder_opened');
 
   /// Asks the system for permission and, if given, turns the reminder on.
   Future<bool> enable() async {
@@ -74,12 +83,21 @@ class NotificationService {
 
   /// Books the coming reminders again, so they match the current language and
   /// skip today once today's puzzle is solved.
-  Future<void> refresh() async {
+  ///
+  /// Calls run one after another, so two cannot mix their bookings.
+  Future<void> refresh() => _queue = _queue.then((_) => _refresh());
+
+  Future<void> _refresh() async {
     try {
       await _init();
       for (var i = 0; i < DailyReminder.days; i++) {
         await _plugin.cancel(id: _firstId + i);
       }
+
+      await AnalyticsService.instance.setUserProperty(
+        name: 'daily_reminder',
+        value: GameStorage.isReminderEnabled() ? 'on' : 'off',
+      );
 
       if (!GameStorage.isReminderEnabled() ||
           !RemoteConfigService.instance.dailyPuzzleEnabled) {
@@ -92,13 +110,26 @@ class NotificationService {
         solvedToday: GameStorage.isDailyPuzzleSolved(DailyReward.dayNumber(now)),
       );
 
+      final lastPlay = GameStorage.lastPlayDay();
+      final streak = GameStorage.currentStreak(DailyReward.dayNumber(now));
+
       for (var i = 0; i < times.length; i++) {
+        // Only on the evening the streak would be lost.
+        final atRisk =
+            streak >= 2 &&
+            lastPlay != null &&
+            DailyReward.dayNumber(times[i]) == lastPlay + 1;
+
         await _plugin.zonedSchedule(
           id: _firstId + i,
           // A single point in time, so the zone it is written in is free.
           scheduledDate: tz.TZDateTime.from(times[i], tz.UTC),
-          title: 'reminder_notification_title'.tr,
-          body: 'reminder_notification_body'.tr,
+          title: atRisk
+              ? 'reminder_streak_title'.trParams({'count': '$streak'})
+              : 'reminder_notification_title'.tr,
+          body: atRisk
+              ? 'reminder_streak_body'.tr
+              : 'reminder_notification_body'.tr,
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'daily_puzzle',

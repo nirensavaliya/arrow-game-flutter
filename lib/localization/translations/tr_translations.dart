@@ -284,5 +284,10 @@ class TrTranslations {
     'update_text': 'Arrow Escape\'in iyileştirmeler içeren yeni bir sürümü var. Daha iyi bir oyun için güncelle ya da bununla oynamaya devam et.',
     'update_now': 'Güncelle',
     'update_later': 'Daha sonra',
+    'streak_title': '@count günlük seri',
+    'streak_text': 'Seriyi sürdürmek için her gün bir bölüm ya da günün bulmacasını çöz.',
+    'streak_ok': 'Tamam',
+    'reminder_streak_title': '@count günlük serini koru',
+    'reminder_streak_body': 'Bozulmaması için bugün bir bölüm geç',
   };
 }

@@ -11,6 +11,7 @@ import '../../modes/game_mode.dart';
 import '../../modes/game_mode_config.dart';
 import '../../services/ads/ad_config.dart';
 import '../../services/ads/native_ad_service.dart';
+import '../../services/analytics_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/remote_config_service.dart';
 import '../../storage/game_storage.dart';
@@ -18,6 +19,7 @@ import '../../storage/settings_storage.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/daily_reward_dialog.dart';
 import '../../widgets/optional_update_dialog.dart';
+import '../../widgets/reminder_offer.dart';
 import '../../services/vibration_service.dart';
 import '../customization/customization_screen.dart';
 import '../level/level_screen.dart';
@@ -284,6 +286,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
 
   Future<void> _openDailyPuzzle() async {
     VibrationService.tap();
+    AnalyticsService.instance.logEvent('daily_puzzle_opened');
 
     await Get.to(
       () => const GameScreen(),
@@ -296,51 +299,10 @@ class _GameIntroScreenState extends State<GameIntroScreen>
 
     setState(() => _coinCount = GameStorage.totalCoins());
 
-    await _offerReminder();
-  }
-
-  /// Offered once, right after the first solved puzzle, when the player knows
-  /// what they would be reminded of.
-  Future<void> _offerReminder() async {
     final today = DailyReward.dayNumber(DateTime.now());
-    if (!GameStorage.isDailyPuzzleSolved(today) ||
-        GameStorage.isReminderAsked() ||
-        GameStorage.isReminderEnabled()) {
-      return;
+    if (GameStorage.isDailyPuzzleSolved(today)) {
+      await offerReminder(context, source: 'daily_puzzle');
     }
-    await GameStorage.setReminderAsked();
-    if (!mounted) return;
-
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AppDialog(
-        icon: Icons.notifications_active_rounded,
-        title: 'reminder_ask_title'.tr,
-        message: 'reminder_ask_text'.tr,
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                child: AppDialog.secondary(
-                  context: context,
-                  label: 'reminder_later'.tr,
-                  onPressed: () => Navigator.pop(context, false),
-                ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: AppDialog.primary(
-                  label: 'reminder_turn_on'.tr,
-                  onPressed: () => Navigator.pop(context, true),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    if (accepted == true) await NotificationService.instance.enable();
   }
 
   Widget _buildDailyPuzzleCard() {
@@ -816,6 +778,7 @@ class _GameIntroScreenState extends State<GameIntroScreen>
             ],
           ),
         ),
+        ..._buildStreakPill(),
         _buildCoinPill(),
         const SizedBox(width: 9),
         _glassIconButton(icon: Icons.settings_rounded, onTap: _openSettings),
@@ -823,6 +786,72 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     );
   }
 
+
+  // Days in a row, shown once there is something to lose.
+  List<Widget> _buildStreakPill() {
+    final days = GameStorage.currentStreak(
+      DailyReward.dayNumber(DateTime.now()),
+    );
+    if (days < 1) return const [];
+
+    return [
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _showStreak(days),
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: _surface.withValues(alpha: _isDark ? 0.40 : 0.98),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.local_fire_department_rounded,
+                color: Color(0xFFFF7A00),
+                size: 22,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '$days',
+                style: TextStyle(
+                  color: _textPrimary,
+                  fontSize: _f(AppFontSize.md),
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(width: 7),
+    ];
+  }
+
+  void _showStreak(int days) {
+    VibrationService.tap();
+
+    showDialog<void>(
+      context: context,
+      builder: (context) => AppDialog(
+        icon: Icons.local_fire_department_rounded,
+        color: const Color(0xFFFF7A00),
+        title: 'streak_title'.trParams({'count': '$days'}),
+        message: 'streak_text'.tr,
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: AppDialog.primary(
+              label: 'streak_ok'.tr,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // The coins open the theme shop, where they are spent.
   Widget _buildCoinPill() {

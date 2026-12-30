@@ -289,5 +289,10 @@ class EsTranslations {
     'update_text': 'Hay una versión más nueva de Arrow Escape con mejoras para ti. Actualiza para jugar mejor o sigue con esta.',
     'update_now': 'Actualizar',
     'update_later': 'Más tarde',
+    'streak_title': 'Racha de @count días',
+    'streak_text': 'Supera un nivel o el puzle diario cada día para mantenerla.',
+    'streak_ok': 'Entendido',
+    'reminder_streak_title': 'Mantén tu racha de @count días',
+    'reminder_streak_body': 'Supera un nivel hoy para no perderla',
   };
 }

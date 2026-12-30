@@ -287,5 +287,10 @@ class HiTranslations {
     'update_text': 'आपके लिए Arrow Escape का नया और बेहतर वर्ज़न तैयार है। बेहतर अनुभव के लिए अपडेट करें, या इसी वर्ज़न में खेलते रहें।',
     'update_now': 'अपडेट करें',
     'update_later': 'बाद में',
+    'streak_title': '@count दिन की स्ट्रीक',
+    'streak_text': 'इसे जारी रखने के लिए रोज़ एक लेवल या आज की पहेली जीतें।',
+    'streak_ok': 'ठीक है',
+    'reminder_streak_title': 'अपनी @count दिन की स्ट्रीक बचाएँ',
+    'reminder_streak_body': 'आज एक लेवल जीतें, वरना यह टूट जाएगी',
   };
 }

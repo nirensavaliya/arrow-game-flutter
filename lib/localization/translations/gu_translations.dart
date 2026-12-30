@@ -287,5 +287,10 @@ class GuTranslations {
     'update_text': 'તમારા માટે Arrow Escape નું નવું અને વધુ સારું વર્ઝન તૈયાર છે. સારા અનુભવ માટે અપડેટ કરો, અથવા આ જ વર્ઝનમાં રમતા રહો.',
     'update_now': 'અપડેટ કરો',
     'update_later': 'પછી ક્યારેક',
+    'streak_title': '@count દિવસની સ્ટ્રીક',
+    'streak_text': 'એને ચાલુ રાખવા રોજ એક લેવલ કે આજનું પઝલ જીતો.',
+    'streak_ok': 'બરાબર',
+    'reminder_streak_title': 'તમારી @count દિવસની સ્ટ્રીક બચાવો',
+    'reminder_streak_body': 'આજે એક લેવલ જીતો, નહીં તો એ તૂટી જશે',
   };
 }

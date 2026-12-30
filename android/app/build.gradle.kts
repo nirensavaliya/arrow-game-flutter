@@ -32,8 +32,8 @@ android {
         applicationId = "com.app.arrow.escape"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 13
-        versionName = "1.0.9"
+        versionCode = 14
+        versionName = "1.0.10"
     }
 
     signingConfigs {

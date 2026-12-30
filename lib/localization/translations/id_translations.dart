@@ -314,5 +314,10 @@ class IdTranslations {
     'update_text': 'Versi terbaru Arrow Escape sudah siap dengan berbagai peningkatan. Perbarui agar lebih seru, atau lanjutkan main versi ini.',
     'update_now': 'Perbarui',
     'update_later': 'Nanti saja',
+    'streak_title': 'Rentetan @count hari',
+    'streak_text': 'Selesaikan satu level atau teka-teki harian setiap hari agar terus berlanjut.',
+    'streak_ok': 'Mengerti',
+    'reminder_streak_title': 'Jaga rentetan @count harimu',
+    'reminder_streak_body': 'Selesaikan satu level hari ini agar tidak putus',
   };
 }

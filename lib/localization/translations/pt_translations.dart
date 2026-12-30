@@ -266,5 +266,10 @@ class PtTranslations {
     'update_text': 'Uma versão mais nova do Arrow Escape chegou com melhorias para você. Atualize para jogar melhor ou continue nesta.',
     'update_now': 'Atualizar',
     'update_later': 'Mais tarde',
+    'streak_title': 'Sequência de @count dias',
+    'streak_text': 'Passe um nível ou o puzzle diário todo dia para mantê-la.',
+    'streak_ok': 'Entendi',
+    'reminder_streak_title': 'Mantenha sua sequência de @count dias',
+    'reminder_streak_body': 'Passe um nível hoje para não perdê-la',
   };
 }

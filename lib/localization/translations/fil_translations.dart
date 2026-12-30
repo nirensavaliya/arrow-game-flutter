@@ -288,5 +288,10 @@ class FilTranslations {
     'update_text': 'May mas bagong Arrow Escape na may mga pagpapahusay para sa iyo. Mag-update para mas masaya, o ituloy ang laro dito.',
     'update_now': 'I-update',
     'update_later': 'Mamaya na',
+    'streak_title': '@count araw na streak',
+    'streak_text': 'Tapusin ang isang level o daily puzzle araw-araw para tuloy-tuloy.',
+    'streak_ok': 'Sige',
+    'reminder_streak_title': 'Ituloy ang @count araw mong streak',
+    'reminder_streak_body': 'Tapusin ang isang level ngayon para hindi maputol',
   };
 }

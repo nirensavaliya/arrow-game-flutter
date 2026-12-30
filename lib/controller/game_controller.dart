@@ -323,6 +323,20 @@ class GameController extends GetxController {
     return coins;
   }
 
+  /// Any win keeps the streak, replays included.
+  Future<void> _recordPlay() async {
+    if (isDaily.value) _track('daily_puzzle_solved');
+
+    final days = await GameStorage.recordPlay(
+      DailyReward.dayNumber(DateTime.now()),
+    );
+    if (days == null) return;
+
+    _track('play_streak', parameters: {'days': days});
+    // Tomorrow's reminder now mentions the streak.
+    await NotificationService.instance.refresh();
+  }
+
   void _payLevelReward() {
     if (!_coinEligible || _rewardPaid) {
       earnedCoins.value = 0;
@@ -2155,6 +2169,7 @@ class GameController extends GetxController {
         visibleDotCells.addAll(maskCells);
 
         isWon.value = true;
+        unawaited(_recordPlay());
         _payLevelReward();
 
         if (!isDaily.value) {
