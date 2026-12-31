@@ -140,6 +140,14 @@ class RemoteConfigService {
     'daily_puzzle_enabled': true,
     'daily_puzzle_coins': 50,
 
+    // Themes screen: coins for watching a rewarded ad.
+    'coins_ad_enabled': true,
+    'coins_ad_reward': 50,
+    'coins_ad_daily_limit': 5,
+
+    // A streak missed by one day can be kept by watching a rewarded ad.
+    'streak_save_enabled': true,
+
     // ==================== Rewarded Ad - Continue ====================
     'continue_lives': 2,
     'ad_continue_time_fraction': 0.5,
@@ -397,6 +405,15 @@ class RemoteConfigService {
   bool get dailyRewardEnabled => _bool('daily_reward_enabled');
 
   bool get dailyPuzzleEnabled => _bool('daily_puzzle_enabled');
+
+  bool get coinsAdEnabled => _bool('coins_ad_enabled');
+
+  int get coinsAdReward => _int('coins_ad_reward').clamp(0, 999).toInt();
+
+  int get coinsAdDailyLimit =>
+      _int('coins_ad_daily_limit').clamp(0, 100).toInt();
+
+  bool get streakSaveEnabled => _bool('streak_save_enabled');
 
   int get dailyPuzzleCoins => _int('daily_puzzle_coins').clamp(0, 999).toInt();
 

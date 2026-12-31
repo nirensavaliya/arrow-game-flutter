@@ -126,6 +126,17 @@ void main() {
     expect(now(100, null, 0), 0);
   });
 
+  test('a streak can be saved only the day after the missed one', () {
+    bool can(int today, int? last, int count) =>
+        PlayStreak.canSave(today: today, lastDay: last, count: count);
+
+    expect(can(102, 100, 3), isTrue);
+    expect(can(101, 100, 3), isFalse); // nothing missed yet
+    expect(can(103, 100, 3), isFalse); // two days missed
+    expect(can(102, 100, 1), isFalse);
+    expect(can(102, null, 0), isFalse);
+  });
+
   testWidgets('result buttons ignore taps for the first second', (tester) async {
     var next = 0;
     await tester.pumpWidget(

@@ -5,7 +5,11 @@ import 'package:get/get.dart';
 
 import '../../constants/app_font_size.dart';
 import '../../controller/theme_controller.dart';
+import '../../model/daily_reward.dart';
+import '../../services/ads/ad_config.dart';
+import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/analytics_service.dart';
+import '../../services/remote_config_service.dart';
 import '../../services/vibration_service.dart';
 import '../../storage/game_storage.dart';
 import '../../storage/settings_storage.dart';
@@ -46,6 +50,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
   @override
   void initState() {
     super.initState();
+    if (_coinAdOn && _coinAdsLeft > 0) _coinAd.loadAd();
 
     _previewController = AnimationController(
       vsync: this,
@@ -112,6 +117,7 @@ class _CustomizationScreenState extends State<CustomizationScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _buildFeaturedPreview(),
+                        ..._buildCoinAdCard(dark, surface, ink, muted),
                         const SizedBox(height: 15),
                         _buildSectionHeader(
                           'themes_arrows'.tr,
@@ -219,6 +225,125 @@ class _CustomizationScreenState extends State<CustomizationScreen>
         ],
       ),
     );
+  }
+
+  // FREE COINS FOR AN AD
+
+  bool _adBusy = false;
+
+  RemoteConfigService get _rc => RemoteConfigService.instance;
+
+  bool get _coinAdOn =>
+      _rc.coinsAdEnabled &&
+      AdConfig.rewardedEnabled &&
+      _rc.coinsAdReward > 0 &&
+      _rc.coinsAdDailyLimit > 0;
+
+  int get _today => DailyReward.dayNumber(DateTime.now());
+
+  int get _coinAdsLeft =>
+      math.max(0, _rc.coinsAdDailyLimit - GameStorage.coinAdsUsed(_today));
+
+  RewardedAdService get _coinAd =>
+      RewardedAdService.of(RewardedPlacement.bonus);
+
+  void _watchForCoins() {
+    if (_adBusy || _coinAdsLeft == 0) return;
+    SettingsStorage.playSystemTapSound();
+    VibrationService.tap();
+    setState(() => _adBusy = true);
+
+    void unlock() {
+      if (mounted) setState(() => _adBusy = false);
+    }
+
+    _coinAd.showAd(
+      onRewardEarned: () async {
+        final coins = _rc.coinsAdReward;
+        await GameStorage.addAdCoins(today: _today, coins: coins);
+        AnalyticsService.instance.logEvent(
+          'coins_ad_watched',
+          parameters: {'amount': coins},
+        );
+        unlock();
+      },
+      onClosedWithoutReward: unlock,
+      onUnavailable: () {
+        unlock();
+        Get.snackbar(
+          'ad_not_ready'.tr,
+          'ad_not_ready_message'.tr,
+          snackPosition: SnackPosition.TOP,
+          duration: const Duration(seconds: 3),
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildCoinAdCard(
+    bool dark,
+    Color surface,
+    Color ink,
+    Color muted,
+  ) {
+    if (!_coinAdOn) return const [];
+    final left = _coinAdsLeft;
+
+    return [
+      const SizedBox(height: 15),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.07),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.monetization_on_rounded, color: _coinColor, size: 34),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'coins_ad_title'.tr,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: _fs(AppFontSize.md),
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    left > 0
+                        ? 'coins_ad_left'.trParams({'count': '$left'})
+                        : 'coins_ad_done'.tr,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: _fs(AppFontSize.xs),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (left > 0) ...[
+              const SizedBox(width: 9),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: AppDialog.primary(
+                  icon: Icons.play_circle_fill_rounded,
+                  label: '+${_rc.coinsAdReward}',
+                  onPressed: _adBusy ? null : _watchForCoins,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
   }
 
   // FEATURED PREVIEW

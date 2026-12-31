@@ -13,6 +13,16 @@ class PlayStreak {
     return count;
   }
 
+  /// True when only yesterday was missed, so a streak worth keeping can still
+  /// be saved.
+  static bool canSave({
+    required int today,
+    required int? lastDay,
+    required int count,
+  }) {
+    return lastDay != null && today - lastDay == 2 && count >= 2;
+  }
+
   /// The streak after clearing something on [today].
   static int afterPlaying({
     required int today,

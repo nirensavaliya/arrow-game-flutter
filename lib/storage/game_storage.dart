@@ -363,6 +363,48 @@ class GameStorage {
     return count;
   }
 
+  /// The streak that would be lost unless saved today, or 0.
+  static int savableStreak(int today) {
+    final count = (_storage.read(_playStreakKey) as num?)?.toInt() ?? 0;
+    final canSave = PlayStreak.canSave(
+      today: today,
+      lastDay: lastPlayDay(),
+      count: count,
+    );
+    return canSave ? count : 0;
+  }
+
+  /// Fills in the missed day: the streak is as if yesterday was played.
+  static Future<void> saveStreak(int today) async {
+    if (savableStreak(today) == 0) return;
+    await _storage.write(_playDayKey, today - 1);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Coins for watching an ad
+  // ---------------------------------------------------------------------------
+
+  static const String _adCoinDayKey = 'arrow_game_ad_coin_day';
+  static const String _adCoinCountKey = 'arrow_game_ad_coin_count';
+
+  static int coinAdsUsed(int today) {
+    if (_storage.read(_adCoinDayKey) != today) return 0;
+    return (_storage.read(_adCoinCountKey) as num?)?.toInt() ?? 0;
+  }
+
+  static Future<void> addAdCoins({
+    required int today,
+    required int coins,
+  }) async {
+    final used = coinAdsUsed(today);
+    final writes = [
+      _storage.write(_coinsKey, totalCoins() + coins),
+      _storage.write(_adCoinDayKey, today),
+      _storage.write(_adCoinCountKey, used + 1),
+    ];
+    await Future.wait(writes);
+  }
+
   // ---------------------------------------------------------------------------
   // Spending coins: hints and themes
   // ---------------------------------------------------------------------------

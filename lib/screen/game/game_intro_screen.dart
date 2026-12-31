@@ -20,6 +20,7 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/daily_reward_dialog.dart';
 import '../../widgets/optional_update_dialog.dart';
 import '../../widgets/reminder_offer.dart';
+import '../../widgets/streak_save_dialog.dart';
 import '../../services/vibration_service.dart';
 import '../customization/customization_screen.dart';
 import '../level/level_screen.dart';
@@ -163,6 +164,9 @@ class _GameIntroScreenState extends State<GameIntroScreen>
     await showOptionalUpdateIfAvailable(context);
     await _offerDailyReward();
     if (!mounted) return;
+    await showStreakSaveIfAvailable(context);
+    if (!mounted) return;
+    setState(() {}); // a saved streak shows its pill again
     await NotificationService.instance.enableByDefault();
   }
 
